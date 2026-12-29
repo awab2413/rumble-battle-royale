@@ -1,0 +1,1 @@
+{"name":"rumble-battle-royale","private":true,"version":"0.1.0","engines":{"node":">=20"},"dependencies":{"ws":"8.23.4"}}

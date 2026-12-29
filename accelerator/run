@@ -1,0 +1,10 @@
+#!/bin/sh
+set -eu
+case "${1:-}" in
+ /*) ;;
+ *) echo 'Usage: run /absolute/path/to/game.wad' >&2; exit 1;;
+esac
+cd "$(dirname "$0")"
+mkdir -p home tmp
+export HOME="$PWD/home" TMPDIR="$PWD/tmp"
+exec ./client "$@"

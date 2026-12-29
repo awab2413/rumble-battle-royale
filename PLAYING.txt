@@ -1,0 +1,35 @@
+Pokémon Rumble • Battle Royale
+
+Open Play Free-for-all.command on this Mac and leave the launcher window open. Use one Chrome host tab. A silent background Dolphin core runs the original game with a private copy of your Dolphin save.
+
+Battle setup
+
+P1 uses W/S to choose a row and A/D to change it. The arrow keys work too. Press J to continue, or click the arrows and Choose Pokémon. Party size gives everyone one, two or three lives. Friends only leaves all guest slots open. Add one to three CPU opponents for solo play or mixed battles. Everyone fights for themselves. The total limit is four players including P1 and CPUs.
+
+Choose Create room, then Copy invite link. Send the full private link, including the part after #room=. Friends click Join game and press J at the original selector to enter. CPUs use open slots starting from P4. If you need more slots, click Battle setup to choose fewer CPUs. Starting a new match from Battle setup keeps the invite active.
+
+Choose a party
+
+Click Random Party or press R on the original selection screen to fill your whole party at once. Guests can use this to join and choose in one step. A second roll replaces all your picks, including any you chose manually. It leaves everyone else’s party alone. Press K to undo one pick and J to choose a replacement. Each roll draws distinct species for your party from the full list, regardless of power.
+
+1. Guests press J or X to join. Everyone uses the original Pokémon Rumble list for every pick. Browse with W/S or the arrows. Press J or X once per Pokémon, in battle order. The list stays open until your party is full. After a pick it moves to the next available toy.
+2. The strip above each list shows the picks in order. Press K or Z to undo your last pick, including after READY. Each toy can belong to only one party. When all players are ready, P1 presses Enter once. CPUs draw their starters and reserves randomly from the full list every round, regardless of power. Reserves fill automatically and favor species nobody has picked yet.
+3. Wait through the lobby and countdown. When a fighter is knocked out, the next reserve enters automatically with full HP. The squares beneath your player number count remaining lives. The last party standing wins.
+4. Press J to dismiss the result. The original Pokémon list reopens with the same party size and CPU slots. The CPUs choose again automatically. Pick your new team and press Enter when everyone is ready.
+
+Battle controls
+
+Move with WASD or the arrows. Attack with J/K or X/Z. F toggles fullscreen.
+Tap Space for Protect. The blue meter shows readiness. The shield lasts one second with five seconds between activations. Release and tap again to reuse. You cannot start an attack or sprint during Protect.
+Hold Shift or C while moving to sprint 70% faster. A full meter lasts three seconds. Rest for half a second to begin recharging. Emptying it locks sprint until the meter is full, about 6.5 seconds. Times use game frames at normal speed.
+On touchscreens, use the stick and 2/1 for selection and attacks. Guard is Protect, Run is sprint and + is Enter. On a standard gamepad use the right shoulder for Protect and left shoulder for sprint.
+
+Keep the room open
+
+Battle setup keeps your invite active. Reloading or closing the host ends the room. Next time, create a new room and send a fresh link. The 127.0.0.1 address is for this Mac only. If a guest sees a connection error, try opening the full invite in Chrome or Safari outside the chat app. Retry room creates a new link when the tunnel drops. Only one host tab can control the helper.
+
+The counter beside P1 measures distinct pictures drawn in the host tab over five seconds. A still menu may show very few new pictures. The target is 59.94 FPS in combat. Loading, new effects and heavy load on the Mac may cause dips. Guest quality and delay depend on bandwidth and the connection.
+
+Privacy and connection
+
+Anyone with the full link can see game video and take one of three guest slots. The temporary Cloudflare tunnel carries connection setup and can relay gameplay video and controls when WebRTC cannot connect directly. Direct peers may see each other's network addresses. The game file and saves stay on the Mac. The room has no microphone or camera.

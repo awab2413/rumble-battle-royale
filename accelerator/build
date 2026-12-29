@@ -1,0 +1,3 @@
+#!/bin/sh
+set -e
+clang++ -std=c++17 -O3 -g -framework CoreGraphics -framework CoreText -framework CoreFoundation -framework ImageIO -framework OpenGL -Wno-deprecated-declarations -Wl,-rpath,@loader_path -I/opt/homebrew/opt/jpeg-turbo/include client.cpp /opt/homebrew/opt/jpeg-turbo/lib/libturbojpeg.a ./dolphin_libretro.dylib -o client.new && mv -f client.new client
