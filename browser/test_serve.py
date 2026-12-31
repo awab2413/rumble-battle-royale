@@ -1,9 +1,14 @@
 """Launcher selection tests. These never open Chrome or start a host."""
 import argparse
+import hashlib
+from pathlib import Path
+import tempfile
 import unittest
+import zipfile
 from unittest.mock import patch
 
 import serve
+from mac import build as mac
 
 
 class HostSelection(unittest.TestCase):
@@ -59,6 +64,57 @@ class HostSelection(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "unverified runtime"):
             serve.select_host(self.args)
         self.hd.assert_not_called()
+
+
+class MacRuntime(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.core = Path(temp.name) / mac.CORE
+        output = patch.object(mac, "OUTPUT", self.core.parent)
+        output.start()
+        self.addCleanup(output.stop)
+        curl = patch.object(mac.subprocess, "run")
+        self.download = curl.start()
+        self.addCleanup(curl.stop)
+
+    def archive(self, data, name=mac.CORE):
+        def retrieve(command, **kwargs):
+            path = command[command.index("--output") + 1]
+            with zipfile.ZipFile(path, "w") as bundle:
+                bundle.writestr(name, data)
+        self.download.side_effect = retrieve
+
+    def test_reuse_either_verified_core_and_return_its_actual_digest(self):
+        first, second = b"first tested core", b"second tested core"
+        digests = [hashlib.sha256(data).hexdigest() for data in (first, second)]
+        with patch.object(mac, "DIGESTS", frozenset(digests)):
+            self.archive(second)
+            self.assertEqual(mac.runtime(), digests[1])
+            self.assertEqual(self.core.read_bytes(), second)
+            self.core.write_bytes(first)
+            self.assertEqual(mac.runtime(), digests[0])
+            self.assertEqual(self.core.read_bytes(), first)
+        self.download.assert_called_once()
+
+    def test_unknown_cached_runtime_stays_untouched(self):
+        self.core.write_bytes(b"unverified")
+        with self.assertRaisesRegex(ValueError, "tested Mac"):
+            mac.runtime()
+        self.download.assert_not_called()
+        self.assertEqual(self.core.read_bytes(), b"unverified")
+
+    def test_unknown_download_never_installs(self):
+        self.archive(b"unverified")
+        with self.assertRaisesRegex(ValueError, "tested Mac"):
+            mac.runtime()
+        self.assertEqual(list(self.core.parent.iterdir()), [])
+
+    def test_incomplete_archive_triggers_browser_fallback(self):
+        self.archive(b"unexpected", "different-file")
+        with self.assertRaisesRegex(ValueError, "archive"):
+            mac.runtime()
+        self.assertEqual(list(self.core.parent.iterdir()), [])
 
 
 if __name__ == "__main__":
