@@ -13,7 +13,7 @@ export function startLocalGame(connect, file, { receive, fail, retrying }) {
     try { socket = connect() } catch { return stop('Could not connect to the local Mac game.') }
     socket.binaryType = 'arraybuffer'
     socket.onerror = () => stop('Could not connect to the local Mac game.')
-    socket.onclose = () => stop('The Mac session ended. Open Play in HD again.')
+    socket.onclose = () => stop('The Mac session ended. Open Play Rumble.command again.')
     socket.onmessage = event => {
       clearTimeout(timer)
       file = null
@@ -32,7 +32,7 @@ export function startLocalGame(connect, file, { receive, fail, retrying }) {
           socket.onclose = () => setTimeout(() => attempt(false), 1000)
         }
         socket.close()
-        if (!again) stop('The Mac game did not start. Reopen Play in HD and try again.')
+        if (!again) stop('The Mac game did not start. Reopen Play Rumble.command and try again.')
       }, 15000)
     }
   }

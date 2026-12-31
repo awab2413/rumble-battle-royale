@@ -4,7 +4,7 @@ One player opens their US WiiWare game in Chrome. Up to three friends can join f
 
 ## Play
 
-1. Choose a launcher. On Apple silicon, **[Play in HD.command](../Play%20in%20HD.command)** or `python3 browser/serve.py --hd` starts the [local HD host](http://127.0.0.1:5188/). For a game running entirely inside Chrome, **[Play in Browser.command](../Play%20in%20Browser.command)** or `python3 browser/serve.py` starts the [WebAssembly host](http://127.0.0.1:5186/). Both use this same team menu and rules. The first build needs Git, Python 3.9+, Node.js 20+, npm and internet access. HD also needs Apple Command Line Tools and a Node installation with headers.
+1. On Mac open **[Play Rumble.command](../Play%20Rumble.command)**. From a terminal run `python3 browser/serve.py --auto`. The launcher reuses a running game. On Apple silicon it prefers the local Mac helper for 1080p play and otherwise runs the same game inside Chrome. The first build needs Git, Python 3.9+, Node.js 20+, npm and internet access. Mac acceleration also needs Apple Command Line Tools and a Node installation with headers.
 2. Leave the Terminal window open. In desktop Chrome with hardware acceleration enabled, choose or drop the original US v1 WiiWare WAD onto the page. The host checks the file and executable before patching a temporary session. You don't need Dolphin.app or a save.
 3. At the title choose **Battle Royale** for up to four player or CPU teams, or **Survival Battle** for a free-for-all with 8, 12 or 19 native CPU rivals. Change **Team Size** to choose one, two or three lives. Switch between the original water, sand, lava and sky arenas. In Survival, the rivals become tougher as you go from Rank C to Rank S. Battle Royale keeps the same balance on every map. Pick **Choose Pokémon**.
 4. Choose a toy or one of its two moves to edit it. **Default Moves** restores the suggested pair. Select a teammate again to swap places. Search by name or three-digit number. Use the type arrows to narrow the list. Gold stars indicate a move matching one of the toy's own types. The move panel shows the attack's base power and relative speed. **Random Team** fills only your own team.
@@ -54,8 +54,8 @@ Mouse and touch work directly on the menus. Hold a guest phone upright for a lar
 
 Press **F** for fullscreen. On desktop, move the pointer to bring the toolbar back during play. Use **?** for the frame rate and touch controls. The widescreen picture preserves the Wii camera. Displays wider or taller than 16:9 keep the full frame, including the timer, radar and moves. The meters use the spare space below the arena when there is room. Touch screens reserve space for the controller.
 
-- **Play in HD** runs the original Wii game on the Mac through a native libretro Dolphin core. It renders the geometry at 3× resolution and displays the widescreen picture at 1920 × 1080 in Chrome. The renderer filters angled surfaces, smooths toy outlines, lifts midtones and adds a slight glow around bright effects. Chrome handles the picture through WebCodecs, along with menus, controls, sound and invites.
-- **Play in Browser** requires WebGPU and WebAssembly threads in Chrome. The renderer uses a 1280 × 960 buffer with the Wii widescreen aspect applied on display. Local browser storage can cache translations for future loads. This path can be slower in crowded matches.
+- **Mac acceleration** (`python3 browser/serve.py --hd`, port 5188) runs the original Wii game on the Mac through a native libretro Dolphin core. It renders the geometry at 3× resolution and displays the widescreen picture at 1920 × 1080 in Chrome. The renderer filters angled surfaces, smooths toy outlines, lifts midtones and adds a slight glow around bright effects. Chrome handles the picture through WebCodecs, along with menus, controls, sound and invites.
+- **Chrome only** (`python3 browser/serve.py`, port 5186) requires WebGPU and WebAssembly threads in Chrome. The renderer uses a 1280 × 960 buffer with the Wii widescreen aspect applied on display. Local browser storage can cache translations for future loads. This path can be slower in crowded matches.
 - **Both** use a 1920 × 1080 menu canvas on the host. Keep the host tab visible during play. The title appears while the game prepares the native selector. If **Start Battle!** still says **Loading...**, wait on the team screen.
 
 The toolbar reports game speed and picture rate separately. **100% speed** means the game clock advances in real time. The target is 59.94 updates per second. In Auto, HD can briefly process two updates per picture to recover from a hitch. Controls still run on both updates. A crowded arena, new effects, other heavy apps or several connected guests can still cause slowdown. Try a smaller field or the 30 fps setting. Refreshing closes the room and resets the team.
@@ -92,6 +92,7 @@ From the repository root, prepare a clean browser build, then run these checks w
 
 ```sh
 python3 browser/serve.py --build-only
+python3 browser/test_serve.py
 node --test browser/{bootstrap,battle,game,catalog,arena,ui-sound,menu}/tests/*.test.mjs
 node browser/battle/tests/native-parity.mjs
 npm --prefix browser/net test
@@ -105,6 +106,6 @@ CHROME_PATH="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" \
 npm --prefix browser/net run test:live
 ```
 
-On Apple silicon, run `python3 browser/serve.py --hd --build-only`, then use the same two environment variables with `npm --prefix browser/net run test:live:hd`. The [Mac builder](mac/build.py) checks the downloaded arm64 core against the tested SHA-256 digest before using it. A later nightly may differ. In that case the launcher refuses it and Play in Browser remains available. The Mac audio bridge drains [libretro's per-frame audio callback](https://github.com/libretro/dolphin/blob/master/Source/Core/DolphinLibretro/Audio.cpp) independently of the number of pictures delivered.
+On Apple silicon, run `python3 browser/serve.py --hd --build-only`, then use the same two environment variables with `npm --prefix browser/net run test:live:hd`. The [Mac builder](mac/build.py) checks the downloaded arm64 core against the tested SHA-256 digest before using it. A later nightly may differ. In that case the launcher refuses it and automatically uses Chrome in its place. An explicit `--hd` command stops on failure. The Mac audio bridge drains [libretro's per-frame audio callback](https://github.com/libretro/dolphin/blob/master/Source/Core/DolphinLibretro/Audio.cpp) independently of the number of pictures delivered.
 
 The live test runs real game clients with signaling confined to the local test process. It doesn't prove Internet reachability. The optional link tests use a simulated tunnel. Keep the runtime cache and stage under ignored `.player/`. Never commit games, saves, game caches, invite files, generated builds or private logs. See the runtime's [source and license notes](https://github.com/dougchansan/wasm-dolphin/blob/a907b37f3b9d9d81df68fa676adf6dc95035a1e3/cores/dolphin/README.md) before distributing any runtime build.

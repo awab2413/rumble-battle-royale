@@ -3,12 +3,14 @@ import argparse
 from http.client import HTTPConnection
 import json
 import os
+import platform
 from pathlib import Path
 import shutil
 import subprocess
 import sys
 import time
 import webbrowser
+import zipfile
 
 from prepare import prepare
 
@@ -60,18 +62,26 @@ def dependencies():
     return node
 
 
-def running(port, hd=False):
+def running(port, hd=False, *, optional=False):
     connection = HTTPConnection("127.0.0.1", port, timeout=1)
     try:
         connection.request("HEAD", "/")
         response = connection.getresponse()
         if response.status == 200 and response.getheader("X-Rumble-Rooms") == "1":
             if hd != (response.getheader("X-Rumble-Mac") == "1"):
-                raise SystemExit("Another edition is running here. Use its own launcher or another port.")
+                if optional:
+                    return False
+                raise SystemExit("Another Rumble host is running here. Use a different port.")
             return True
+        if optional:
+            return False
         raise SystemExit(f"Another server is using port {port}. Try --port {port + 1}.")
     except ConnectionRefusedError:
         return False
+    except OSError:
+        if optional:
+            return False
+        raise
     finally:
         connection.close()
 
@@ -87,28 +97,57 @@ def show(port, auto_open):
     webbrowser.open(url)
 
 
+def build_hd(node):
+    from mac.build import build
+    from prepare import pad_writes, script_writes
+    build(node, pad_writes(), script_writes())
+
+
+def select_host(args):
+    """Return (port, use Mac core, Node executable or None for reuse). Never restart a game."""
+    apple = sys.platform == "darwin" and platform.machine() == "arm64"
+    hd = args.hd or (args.auto and apple)
+    port = args.port if args.port is not None else (5188 if hd else 5186)
+    if not args.build_only:
+        if running(port, hd):
+            return port, hd, None
+        if args.auto and hd and args.port is None and running(5186, optional=True):
+            return 5186, False, None
+    node = dependencies()
+    prepare(args.runtime)
+    if hd:
+        try:
+            build_hd(node)
+        except (OSError, ValueError, zipfile.BadZipFile, subprocess.CalledProcessError) as error:
+            if not args.auto:
+                raise
+            # Never load a failed/unverified Mac build. The separate browser
+            # runtime was verified by prepare() and keeps the WAD in Chrome.
+            print(f"Mac acceleration unavailable ({error}). Using Chrome instead.", flush=True)
+            hd = False
+            port = args.port or 5186
+            if not args.build_only and running(port, hd):
+                return port, hd, None
+    return port, hd, node
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--port", type=int)
-    parser.add_argument("--hd", action="store_true", help="Use the local Apple silicon Wii core and video encoder")
+    host = parser.add_mutually_exclusive_group()
+    host.add_argument("--auto", action="store_true", help="Prefer Mac acceleration on Apple silicon")
+    host.add_argument("--hd", action="store_true", help="Require the local Apple silicon Wii core and video encoder")
     parser.add_argument("--runtime", type=Path, help="Use a pinned local wasm-dolphin checkout")
     parser.add_argument("--no-open", action="store_true", help="Do not open Chrome")
     parser.add_argument("--build-only", action="store_true", help="Prepare site files and exit")
     args = parser.parse_args()
-    if args.port is None:
-        args.port = 5188 if args.hd else 5186
-    if not 0 < args.port < 65536:
+    if args.port is not None and not 0 < args.port < 65536:
         parser.error("Choose a TCP port from 1 to 65535.")
-    if not args.build_only and running(args.port, args.hd):
+    args.port, args.hd, node = select_host(args)
+    if node is None:
         print("Reusing your running game server.")
         show(args.port, not args.no_open)
         return
-    node = dependencies()
-    prepare(args.runtime)
-    if args.hd:
-        from mac.build import build
-        from prepare import pad_writes, script_writes
-        build(node, pad_writes(), script_writes())
     if args.build_only:
         return
     env = {k: v for k, v in os.environ.items() if k not in ("PUBLIC_ORIGIN", "TURN_URLS", "TURN_SECRET")}

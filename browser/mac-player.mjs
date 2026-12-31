@@ -68,10 +68,10 @@ function receive({ data }) {
 
 async function start({ canvas, file, mode }) {
   if (location.hostname !== '127.0.0.1' || location.protocol !== 'http:') {
-    throw Error('Use the local Play in HD launcher.')
+    throw Error('Use Play Rumble.command on this Mac.')
   }
   if (!self.VideoDecoder || !(await VideoDecoder.isConfigSupported(codec)).supported) {
-    throw Error('Use desktop Chrome with video acceleration for Play in HD.')
+    throw Error('Use desktop Chrome with video acceleration for Mac acceleration.')
   }
   const ctx = canvas.getContext('2d', { alpha: false, desynchronized: true })
   decoder = new VideoDecoder({

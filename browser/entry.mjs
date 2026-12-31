@@ -5,7 +5,7 @@ if (location.hash && location.hash !== '#') {
 } else {
   const file = $('file'), lobby = $('lobby')
   // A Windows/Linux or public host cannot opt a browser into local file
-  // transport by adding a query to a link. Require the separate Mac launcher.
+  // transport by adding a query to a link. Check the local host response first.
   const hd = location.protocol === 'http:' && location.hostname === '127.0.0.1' &&
     await fetch('/', { method: 'HEAD' }).then(r => r.headers.get('X-Rumble-Mac') === '1').catch(() => false)
   let started = false
@@ -18,7 +18,6 @@ if (location.hash && location.hash !== '#') {
     $('note').textContent = 'US WiiWare .wad · Single player · Temporary session'
   }
   if (hd) {
-    $('choose').textContent = 'Choose game file for HD'
     $('note').replaceChildren('The local Mac helper runs your US WiiWare .wad.',
       document.createElement('br'), 'Your game stays on this Mac.')
   }

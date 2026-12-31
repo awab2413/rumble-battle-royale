@@ -2,13 +2,11 @@
 
 Play the original US WiiWare version of Pokémon Rumble with custom free-for-all rules. One host runs the game. Up to three friends can join in a browser.
 
-## Browser edition
+## Play in Chrome
 
-**Hosting on Apple silicon?** Open [Play in HD.command](Play%20in%20HD.command) or run `python3 browser/serve.py --hd`. Choose your US v1 WAD in [Chrome](http://127.0.0.1:5188/). The local Mac helper runs the Wii game and sends a 1080p picture to Chrome. This is the recommended route for a crowded Survival Battle. It requires the Command Line Tools, Node headers and hardware video acceleration.
+**Hosting?** On a Mac, double-click [Play Rumble.command](Play%20Rumble.command). On other computers run `python3 browser/serve.py --auto`. Leave the launcher open and select your own US v1 WiiWare WAD in Chrome. No save or Dolphin app is needed. The first build needs Python 3.9+, Git, Node.js 20+, npm and internet access.
 
-**Hosting entirely in Chrome?** Open [Play in Browser.command](Play%20in%20Browser.command) or run `python3 browser/serve.py`. Choose your US v1 WAD on the [browser host](http://127.0.0.1:5186/). This version runs Dolphin in WebAssembly with WebGPU and keeps the game file inside Chrome.
-
-Both launchers use the same game, menus, controls and invite system. Leave the launcher open. The first build needs Python 3.9+, Git, Node.js 20+, npm and internet access to download the verified runtime and tools. You can start with just your WAD, without an installed Dolphin app or existing save.
+The launcher reuses your running host. On Apple silicon it prefers a verified local helper for 1080p play. Elsewhere, or if the helper cannot be built, Chrome runs the game directly. Both use the same menus, controls and match rules.
 
 **Joining?** Open the full private invite link or save the host's HTML invitation and open it in Chrome. Click **Join game**. Guests need only a browser. If the URL begins with `127.0.0.1`, ask the host for a **Play online** invite instead.
 

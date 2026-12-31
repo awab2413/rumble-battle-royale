@@ -21,7 +21,7 @@ DIGEST = "6e7978ebf3dbf912f172d2dfa434cd72e00a50f8d71fd8d6446c2d89e88f1b98"
 def check_core(data):
     if hashlib.sha256(data).hexdigest() != DIGEST:
         raise ValueError("This Dolphin core doesn't match the tested Mac build. "
-                         "Use Play in Browser.command for the WebAssembly version.")
+                         "Use python3 browser/serve.py to host inside Chrome.")
 
 
 def runtime():
@@ -47,11 +47,11 @@ def runtime():
 
 def build(node, pad, scripts):
     if sys.platform != "darwin" or platform.machine() != "arm64":
-        raise ValueError("Play in HD needs an Apple silicon Mac. Use Play in Browser.command instead.")
+        raise ValueError("Mac acceleration requires Apple silicon. Run python3 browser/serve.py on other platforms.")
     prefix = Path(node).resolve().parents[1]
     include = prefix / "include" / "node"
     if not (include / "node_api.h").is_file():
-        raise ValueError("Use Node.js with its development headers for Play in HD.")
+        raise ValueError("Use Node.js with its development headers for Mac acceleration.")
     OUTPUT.mkdir(mode=0o700, parents=True, exist_ok=True)
     runtime()
     sources = [HERE / "core.cpp", HERE / "video.h", ROOT / "accelerator" / "libretro.h"]

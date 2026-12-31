@@ -4,9 +4,9 @@ First determine whether the player wants to join a room or host one. A guest onl
 
 ## Hosting the browser edition
 
-For the standalone browser host and custom team menu, follow [the browser guide](browser/README.md). Use Play in Browser.command from this checkout or `python3 browser/serve.py`. Check for an existing host on port 5186 before starting another one. The browser edition uses only the player's own US v1 WAD, selected on the host in Chrome. It needs neither Dolphin.app nor a saved game. It builds from source under browser/ into ignored .player/browser/. Do not put personal files in this directory. Rebuild with `python3 browser/serve.py --build-only` after source changes.
+For the standalone browser host and custom team menu, follow [the browser guide](browser/README.md). Use Play Rumble.command or `python3 browser/serve.py --auto` to reuse the running game and prefer Mac acceleration on Apple silicon. For Chrome-only hosting use `python3 browser/serve.py`. Check for existing hosts on ports 5186 and 5188 before starting another one. The browser edition uses only the player's own US v1 WAD, selected on the host in Chrome. It needs neither Dolphin.app nor a saved game. It builds from source under browser/ into ignored .player/browser/. Do not put personal files in this directory. Rebuild with `python3 browser/serve.py --build-only` after source changes.
 
-For HD on Apple silicon, use Play in HD.command or `python3 browser/serve.py --hd` on port 5188. This runs the same mod with a verified local Mac core. The host sends the WAD over loopback to a temporary session. Keep the hash checks in place and keep this endpoint local. Rebuild with `python3 browser/serve.py --hd --build-only`. Reuse a running host and never interrupt an active game.
+To require HD on Apple silicon, use `python3 browser/serve.py --hd` on port 5188. This runs the same mod with a verified local Mac core. The host sends the WAD over loopback to a temporary session. Keep the hash checks in place and keep this endpoint local. Rebuild with `python3 browser/serve.py --hd --build-only`. Reuse a running host and never interrupt an active game.
 
 For either edition, keep invites and personal game data private. Do not fetch games, saves or keys. Create a room only if requested.
 
