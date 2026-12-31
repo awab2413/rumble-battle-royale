@@ -80,7 +80,8 @@ export function hosting({ canvas, track, control, pad, menus }) {
     const labels = ['P1 · You']
     for (let i = 1; i < 4; i++) {
       const player = connected.find(p => p.seat === i)
-      labels.push('P' + (i + 1) + ' · ' + (player ? (player.route === 'direct' ? 'Direct' : 'Relay') :
+      const routes = { direct: 'Direct', relay: 'Fallback', rejoining: 'Rejoining' }
+      labels.push('P' + (i + 1) + ' · ' + (player ? routes[player.route] :
         latest?.mask & (1 << i) ? 'CPU' : latest?.blocked & (1 << i) ? 'Closed' : 'Open'))
     }
     $('members').textContent = labels.join('     ')
@@ -109,12 +110,16 @@ export function hosting({ canvas, track, control, pad, menus }) {
           if (attempt !== epoch) return
           const joined = players.find(p => !connected.some(old => old.seat === p.seat))
           const left = connected.find(p => !players.some(next => next.seat === p.seat))
+          const changed = players.find(p => connected.some(old => old.seat === p.seat &&
+            (old.route === 'rejoining') !== (p.route === 'rejoining')))
           connected = players
           control('guests', { mask })
-          menus?.guests(mask)
+          menus?.guests(mask, players.filter(p => p.route === 'rejoining').map(p => p.seat))
           seats()
           if (joined) notice('P' + (joined.seat + 1) + ' joined')
           else if (left) notice('P' + (left.seat + 1) + ' disconnected')
+          else if (changed) notice('P' + (changed.seat + 1) +
+            (changed.route === 'rejoining' ? ' lost connection. Holding their spot…' : ' rejoined'))
         },
         onStatus(text) { if (attempt === epoch && busy) $('roomState').textContent = text },
         onClose(reason) {

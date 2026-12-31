@@ -129,7 +129,13 @@ async function peerLinks({ room, incoming, iceServers = defaultICE, peerOptions 
       clearTimeout(retry);
       peer.destroy();
     };
-    const endpoint = { close };
+    // A peer invite already has an ordered data link, even if the separate
+    // media connection fails. Send only requested fallback frames. Never
+    // queue pictures behind a slow reader or forward them via signaling.
+    const endpoint = {
+      close,
+      frame(blob, links) { for (const link of links) link.frame(blob); },
+    };
     function fail(reason) {
       if (done) return;
       close();
@@ -145,6 +151,13 @@ async function peerLinks({ room, incoming, iceServers = defaultICE, peerOptions 
         if (connection.dataChannel.bufferedAmount > 2 * MAX_FRAME) return connection.close();
         connection.send(JSON.stringify(message));
       };
+      let outstanding = false;
+      if (incoming) link.frame = blob => {
+        if (!connection.open || outstanding || connection.bufferSize ||
+            connection.dataChannel.bufferedAmount > 4096) return;
+        outstanding = true;
+        connection.send(blob);
+      };
       connection.on("open", () => {
         if (incoming) return incoming(link);
         connected = true;
@@ -152,11 +165,17 @@ async function peerLinks({ room, incoming, iceServers = defaultICE, peerOptions 
         resolve(link);
       });
       connection.on("data", text => {
+        if (!incoming && text instanceof ArrayBuffer && text.byteLength <= MAX_FRAME) {
+          link.onframe?.(new Blob([text], { type: "image/jpeg" }));
+          link.send({ t: "frameRead" });
+          return;
+        }
         if (typeof text !== "string" || text.length > (incoming ? MAX_SIGNAL : MAX_STATE + 1024)) {
           return connection.close();
         }
         const message = parse(text);
-        if (message) link.onmessage?.(message);
+        if (incoming && message?.t === "frameRead") outstanding = false;
+        else if (message) link.onmessage?.(message);
       });
       connection.on("error", () => connection.close());
       connection.on("close", () => {

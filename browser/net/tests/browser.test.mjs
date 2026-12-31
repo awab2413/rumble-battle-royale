@@ -370,3 +370,97 @@ test("a standalone file guest joins a local PeerJS room with no external assets"
   await page.close();
   await wait(host, () => seatMask === 0);
 });
+
+test("file invite keeps private menus, gameplay and controls when the media connection fails", { timeout: 45000 }, async t => {
+  const { url } = await fixture(t);
+  const options = await signaling(t);
+  const browser = await openBrowser(t);
+  const host = await openPage(browser, url, options);
+  const invite = await host.evaluate(async () => {
+    const own = document.createElement("canvas");
+    own.width = 320; own.height = 180;
+    for (const [target, color] of [[own, "#e81312"], [canvas, "#105be7"]]) {
+      const ctx = target.getContext("2d");
+      ctx.fillStyle = color;
+      ctx.fillRect(0, 0, 320, 180);
+    }
+    window.menu = true;
+    window.room = await net.createRoom({
+      ...options, transport: "peer", canvas, sourceForSeat: () => menu ? { canvas: own } : null,
+      onPad: (seat, mask) => { pads[seat] = mask; },
+      onSeats: (mask, players) => { window.players = players; },
+    });
+    return room.url;
+  });
+  const page = await openPage(browser, invite, options);
+  await page.evaluate(() => {
+    // PeerJS establishes the first connection. Only media is unavailable.
+    const RTC = RTCPeerConnection;
+    window.RTCPeerConnection = class extends RTC {
+      async setRemoteDescription(desc) {
+        if (desc.sdp.includes("m=video")) throw Error("No second media connection");
+        return super.setRemoteDescription(desc);
+      }
+    };
+  });
+  assert.equal(await join(page), 1);
+  await wait(page, () => routes.at(-1) === "relay" && !canvas.hidden &&
+    canvas.getContext("2d").getImageData(4, 4, 1, 1).data[0] > 200);
+  await page.keyboard.down("j");
+  await wait(host, () => pads[1] === 256);
+  await page.keyboard.up("j");
+  await wait(host, () => pads[1] === 0);
+  await host.evaluate(async () => { window.menu = false; await room.refreshSources(); });
+  await wait(page, () => canvas.getContext("2d").getImageData(4, 4, 1, 1).data[2] > 200);
+  await host.evaluate(async () => { window.menu = true; await room.refreshSources(); });
+  await wait(page, () => canvas.getContext("2d").getImageData(4, 4, 1, 1).data[0] > 200);
+  assert.deepEqual(await page.evaluate(() => routes), ["relay"]);
+  await host.evaluate(() => room.close());
+});
+
+for (const transport of ["socket", "peer"]) test(transport + " recovers the same controller after an outage", { timeout: 45000 }, async t => {
+  const { url } = await fixture(t);
+  const peerOptions = transport === "peer" ? await signaling(t) : undefined;
+  const browser = await openBrowser(t);
+  const host = await openPage(browser, url, peerOptions);
+  const invite = await hostRoom(host, transport, 12);
+  const page = await openPage(browser, invite, peerOptions);
+  await page.evaluate(async transport => {
+    if (transport === "peer") {
+      const RTC = RTCPeerConnection;
+      window.RTCPeerConnection = class extends RTC {
+        createDataChannel(...args) {
+          const channel = super.createDataChannel(...args);
+          window.activeSocket = channel;
+          return channel;
+        }
+      };
+    } else {
+      const Socket = WebSocket;
+      window.WebSocket = class extends Socket {
+        constructor(...args) { super(...args); window.activeSocket = this; }
+      };
+    }
+    window.tries = [];
+    // Rejoining from memory also works with session storage disabled.
+    Object.defineProperty(window, "sessionStorage", { get() { throw Error("Storage disabled"); } });
+    window.guest = await net.joinRoom({
+      video, canvas, reconnect: true, ...options,
+      onReconnect: attempt => tries.push(attempt),
+      onRoute: route => routes.push(route),
+      onClose: reason => { window.closedReason = reason; },
+    });
+    guest.send(4);
+  }, transport);
+  await wait(host, () => pads[1] === 4);
+  await wait(page, () => routes.at(-1) === "direct");
+  await page.evaluate(() => activeSocket.close());
+  await wait(page, () => tries.at(-1) === 0 && routes.length === 2);
+  await wait(host, () => seatMask === 2 && pads[1] === 0);
+  assert.equal(await page.evaluate(() => guest.seat), 1);
+  await page.evaluate(() => guest.send(256));
+  await wait(host, () => pads[1] === 256);
+  await host.evaluate(() => room.close());
+  await wait(page, () => Boolean(closedReason));
+  assert.deepEqual(await page.evaluate(() => tries), [1, 0]);
+});

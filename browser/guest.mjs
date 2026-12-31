@@ -18,7 +18,7 @@ function guest() {
     const video = $('watch')
     let session, seat, route = '', latest, ready = false, delay
     const showLink = () => {
-      $('stats').textContent = [route === 'direct' ? 'Direct' : 'Relay', delay == null ? '' : delay + ' ms'].filter(Boolean).join('\n')
+      $('stats').textContent = [route === 'direct' ? 'Direct' : 'Fallback', delay == null ? '' : delay + ' ms'].filter(Boolean).join('\n')
     }
     function update() {
       if (ready && latest) paint(latest)
@@ -33,9 +33,24 @@ function guest() {
     loading('Joining game…', 22)
     try {
       session = await joinRoom({
-        invite, video, canvas: $('screen'),
+        invite, video, canvas: $('screen'), reconnect: true,
         iceServers: invite.transport === 'socket' && ['127.0.0.1', 'localhost', '[::1]'].includes(location.hostname) ? [] : undefined,
-        onSeat(number) { seat = number; loading('Joining as P' + (seat + 1) + '…', 62) },
+        onSeat(number) {
+          seat = number
+          if (!ready) loading('Joining as P' + (seat + 1) + '…', 62)
+        },
+        onReconnect(attempt) {
+          if (attempt) {
+            route = ''
+            delay = null
+            soundState(false)
+            $('stats').textContent = 'Rejoining'
+            notice('Connection lost. Rejoining as P' + (seat + 1) + '…', 0)
+          } else {
+            layout()
+            notice('Rejoined as P' + (seat + 1) + '.')
+          }
+        },
         onState(state) { latest = state; update() },
         onStatus(message) { if (!ready) $('note').textContent = message },
         onRoute(next) {
@@ -43,7 +58,7 @@ function guest() {
           route = next
           if (route !== 'direct') { video.muted = true; soundState(false) }
           showLink()
-          if (ready) notice(route === 'relay' ? 'Relay video · No sound' : changingRoute ? 'Direct connection' : '')
+          if (ready) notice(route === 'relay' ? 'Fallback video · No sound' : changingRoute ? 'Direct connection' : '')
         },
         onLatency(ms) { delay = Math.round(ms); showLink() },
         onClose(reason) { showError(reason || 'The host closed this room.') },

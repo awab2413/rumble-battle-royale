@@ -135,12 +135,22 @@ test("shipped launcher and standalone guest play a private two-player battle and
       step = "verifying the downloaded HTML and opening it in a fresh profile";
       const guest = await room.guest(file);
       if (await guest.locator("#file").count()) throw Error();
+      await guest.evaluate(() => {
+        const create = RTCPeerConnection.prototype.createDataChannel;
+        RTCPeerConnection.prototype.createDataChannel = function(...args) {
+          const channel = create.apply(this, args);
+          // Only PeerJS initiates a channel from the guest. The host opens
+          // the separate pad channel. Leave all negotiations unchanged.
+          window.guestConnection = channel;
+          return channel;
+        };
+      });
       step = "joining P2 through local PeerJS and receiving the personal menu video";
       await guest.getByRole("button", { name: "Join game" }).click();
       await button("Waiting for P2").waitFor();
       const initial = await picture(guest);
       const video = guest.locator("#watch");
-      const stream = await video.evaluateHandle(v => v.srcObject);
+      let stream = await video.evaluateHandle(v => v.srcObject);
       if (await guest.locator("#seat").textContent() !== "P2") throw Error();
 
       step = "rotating P2 into the tall menu and searching by number on touch";
@@ -159,6 +169,16 @@ test("shipped launcher and standalone guest play a private two-player battle and
       step = "picking Bulbasaur independently of P1";
       await pick(guest, "Bulbasaur");
       await button("Change Pikachu move 2").waitFor();
+      step = "resuming the same private draft after losing the peer link";
+      await guest.evaluate(() => guestConnection.close());
+      await guest.waitForFunction(old => {
+        const v = document.querySelector("#watch");
+        return v.srcObject && v.srcObject !== old && !v.hidden && v.readyState >= 2;
+      }, stream);
+      await stream.dispose();
+      stream = await video.evaluateHandle(v => v.srcObject);
+      if (await guest.locator("#seat").textContent() !== "P2") throw Error();
+      t.diagnostic("P2 rejoined automatically after losing the invitation connection.");
       await tap(guest, 461, 439);
       step = "waiting for P2 readiness and the native game checkpoint";
       await button("Start Battle!").waitFor({ timeout: 165000 });

@@ -140,7 +140,8 @@ export function teamMenus({ resources, audio, control, onState, refresh, onPlay 
     pad, point,
     get active() { return active },
     get graphics() { return graphics },
-    guests(mask) {
+    guests(mask, rejoining = []) {
+      for (const i of rejoining) lobby.seats[i].ready = false
       for (let i = 1; i < 4; i++) if (!(mask & (1 << i))) {
         directions[i] = 0
         views[i].portrait = false

@@ -20,6 +20,8 @@ Choose **Invite Friends** before starting the battle. Guests can build their tea
 
 Guests click **Join game** and receive a controller slot. They need no game, save or emulator. Keep the host tab open, visible and awake. **Close room** disconnects guests and stops an active link. Do not post a live link or invite file. Anyone who has it can use an available seat.
 
+If a guest loses connection, keep their tab open. The game tries to rejoin the same seat automatically, and the host holds it for 15 seconds after a disconnect. A guest in the team menu should press **Ready!** again. If only the video connection fails, the same link can keep showing the fight at a lower frame rate without sound.
+
 The online options contact PeerJS for signaling and use WebRTC for video, audio and controls. A direct peer may see the other peer's network address. Network restrictions can prevent a direct connection. The optional Cloudflare link serves the guest page only. It doesn't relay gameplay. See [browser rooms](net/README.md) for routing details, testing and separately hosted relay options.
 
 ### Controls

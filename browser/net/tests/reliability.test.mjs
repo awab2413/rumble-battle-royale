@@ -420,3 +420,45 @@ test("late JPEG callbacks cannot cross a menu switch, reused seat or room close"
   last();
   assert.equal(host.socket.frames, 1);
 });
+
+test("a dropped game client stops moving but keeps its seat and rotates its ticket on rejoin", async t => {
+  const runtime = clients(t);
+  const host = await runtime.host();
+  const { seat, resume, channel } = host.add("p2", { reconnect: true });
+  channel.receive({ t: "pad", seq: 1, mask: 1028 });
+  host.socket.receive({ t: "left", id: "p2" });
+  assert.deepEqual(host.pads, [1028, 0]);
+  assert.equal(host.seats.at(-1), 2);
+  host.room.broadcast({ phase: 4 });
+  await host.room.refreshSources();
+  assert.equal(host.add("third").t, "reject");
+  assert.equal(host.add("wrong", { preferred: seat, resume: "b".repeat(32) }).reason, "occupied");
+  runtime.advance(500);
+  const back = host.add("back", { preferred: seat, resume, reconnect: true });
+  assert.equal(back.seat, seat);
+  assert.notEqual(back.resume, resume);
+  channel.receive({ t: "pad", seq: 2, mask: 8 });
+  assert.equal(host.pads.at(-1), 0);
+  back.channel.receive({ t: "pad", seq: 1, mask: 256 });
+  assert.equal(host.pads.at(-1), 256);
+  host.socket.receive({ t: "left", id: "back" });
+  assert.equal(host.add("stale", { preferred: seat, resume }).reason, "occupied");
+  runtime.advance(14900);
+  assert.equal(host.seats.at(-1), 2);
+  runtime.advance(200);
+  assert.equal(host.seats.at(-1), 0);
+  assert.equal(host.add("fresh").seat, seat);
+});
+
+test("closing a room cancels all reconnect holds and explicit leaves free their seat", async t => {
+  const runtime = clients(t);
+  const host = await runtime.host();
+  host.add("p2", { reconnect: true });
+  host.from("p2", { t: "leave" });
+  assert.equal(host.seats.at(-1), 0);
+  host.add("p3", { reconnect: true });
+  host.socket.receive({ t: "left", id: "p3" });
+  assert.equal(host.seats.at(-1), 2);
+  host.room.close();
+  assert.equal(host.seats.at(-1), 0);
+});

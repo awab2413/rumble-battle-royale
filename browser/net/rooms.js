@@ -207,7 +207,7 @@ export async function createRoom({
   const tracks = (stream || owned)?.getTracks() || [];
   if (audioTrack && !tracks.includes(audioTrack)) tracks.push(audioTrack);
   const game = tracks.some(track => track.kind === "video") ? new MediaStream(tracks) : null;
-  if (!game && transport === "peer") throw Error("WebRTC game capture is unavailable.");
+  if (!game && !canvas) throw Error("WebRTC game capture is unavailable.");
   const shared = { stream: game };
 
   const players = new Map(), pending = new Set();
@@ -260,7 +260,7 @@ export async function createRoom({
       const previous = source;
       source = next;
       player.personal = next !== shared;
-      if (transport === "socket" && previous?.canvas !== next.canvas) {
+      if (previous?.canvas !== next.canvas) {
         stopMenu?.();
         stopMenu = next.canvas && jpegRelay(next.canvas, blob => endpoint.frame(blob, [link]),
           () => !removed && player.route === "relay");
@@ -279,7 +279,7 @@ export async function createRoom({
       }
       return switching;
     }
-    function remove(replaced = false) {
+    function remove(replaced = false, dropped = false) {
       if (removed) return;
       removed = true;
       clearTimeout(timeout);
@@ -291,12 +291,26 @@ export async function createRoom({
       link.close();
       if (seat !== undefined) {
         players.delete(seat);
+        // Keep the draft and controller assignment during a short outage,
+        // but hold no old link, track or input. Only the same ticket can
+        // reclaim this slot. An explicit leave still releases it immediately.
+        if (dropped && player.reconnect && !closed) {
+          const held = {
+            route: "rejoining", resume: player.resume, until: performance.now() + EXPIRE_AFTER,
+            remove(replaced) {
+              if (players.get(seat) !== held) return;
+              players.delete(seat);
+              if (!replaced) seats();
+            },
+          };
+          players.set(seat, held);
+        }
         onPad?.(seat, 0);
         if (!replaced) seats();
       }
     }
     player.remove = remove;
-    link.onclose = () => remove();
+    link.onclose = () => remove(false, true);
     function control(message) {
       if (removed) return;
       if (message.t === "menu") {
@@ -339,7 +353,8 @@ export async function createRoom({
       player.refresh = refresh;
       refresh();
     }
-    function join({ preferred, resume }) {
+    function join({ preferred, resume, reconnect }) {
+      player.reconnect = reconnect === true;
       if (!SEATS.includes(preferred) || !isKey(resume)) {
         const available = SEATS.filter(n => !(blockedMask & (1 << n)) && !players.has(n));
         if (!available.length) return reject("Room full.");
@@ -351,6 +366,7 @@ export async function createRoom({
       const owner = players.get(preferred);
       if (!owner) return admit(preferred);
       if (resume !== owner.resume) return reject("occupied");
+      if (owner.route === "rejoining") return admit(preferred);
       const seen = owner.lastSeen;
       const remaining = RECLAIM_AFTER - (performance.now() - seen);
       function reclaim() {
@@ -358,7 +374,9 @@ export async function createRoom({
         if (removed || closed) return;
         if (blockedMask & (1 << preferred)) return reject("blocked");
         const current = players.get(preferred);
-        if (current && (current !== owner || current.lastSeen !== seen)) return reject("occupied");
+        if (current && current.resume !== resume) return reject("occupied");
+        if (current && current.route !== "rejoining" &&
+            (current !== owner || current.lastSeen !== seen)) return reject("occupied");
         current?.remove(true);
         admit(preferred);
       }
@@ -376,7 +394,7 @@ export async function createRoom({
         case "leave": return remove();
         case "ice": case "answer": return rtc?.receive(message);
         case "route":
-          if (transport === "socket" && ["relay", "direct"].includes(message.route) &&
+          if (["relay", "direct"].includes(message.route) &&
               player.route !== message.route) {
             player.route = message.route;
             seats();
@@ -394,16 +412,18 @@ export async function createRoom({
     throw error;
   }
   const sharedRelay = player => player.route === "relay" && !player.personal;
-  const stopRelay = transport === "socket" && jpegRelay(canvas, blob => {
+  const stopRelay = canvas && jpegRelay(canvas, blob => {
     const current = Array.from(players.values());
     // Keep one encode and upload for the shared game, even in a mixed lobby.
-    if (current.some(player => player.personal)) endpoint.frame(blob, current.filter(sharedRelay).map(p => p.link));
+    if (transport === "peer" || current.some(player => player.personal)) endpoint.frame(blob, current.filter(sharedRelay).map(p => p.link));
     else endpoint.frame(blob);
   }, () => !closed && Array.from(players.values()).some(sharedRelay));
   const watchdog = setInterval(() => {
     const now = performance.now();
     for (const [seat, player] of players) {
-      if (now - player.lastSeen > EXPIRE_AFTER) {
+      if (player.route === "rejoining") {
+        if (now >= player.until) player.remove();
+      } else if (now - player.lastSeen > EXPIRE_AFTER) {
         player.link.send({ t: "expired" });
         player.remove();
       } else if (player.mask && now - player.lastInput > RELEASE_AFTER) {
@@ -418,7 +438,10 @@ export async function createRoom({
     window.removeEventListener("pagehide", leave);
     clearInterval(watchdog);
     if (stopRelay) stopRelay();
-    for (const { remove } of players.values()) remove();
+    for (const { link, remove } of players.values()) {
+      link?.send({ t: "ended" });
+      remove();
+    }
     for (const link of pending) link.onclose();
     endpoint.close();
     releaseCapture();
@@ -440,14 +463,66 @@ export async function createRoom({
         throw RangeError("Room status must fit in 64 KiB of JSON.");
       }
       latest = { t: "state", state: JSON.parse(serialized) };
-      for (const player of players.values()) player.link.send(latest);
+      for (const player of players.values()) player.link?.send(latest);
     },
   };
 }
 
-export async function joinRoom({
+// Keep the input handlers mounted across a dropped connection. No attacks
+// queued while disconnected can leak through on the new link.
+export async function joinRoom(options) {
+  if (!options.reconnect) return connectGuest(options);
+  const ticket = {};
+  let current, timer, stopped = false, attempts = 0;
+  const stop = () => {
+    stopped = true;
+    clearTimeout(timer);
+    window.removeEventListener("pagehide", stop);
+  };
+  const end = reason => {
+    if (stopped) return;
+    stop();
+    options.onClose?.(reason);
+  };
+  function retry(reason) {
+    if (stopped) return;
+    const delay = [400, 1200, 2500, 4500][attempts++];
+    if (!delay || !ticket.resume) return end(reason);
+    options.onReconnect?.(attempts);
+    timer = setTimeout(async () => {
+      try {
+        const session = await open();
+        if (stopped) return session.close();
+        current = session;
+        attempts = 0;
+        options.onReconnect?.(0);
+      } catch (error) {
+        if (error.denied) end(error.message);
+        else retry(error.message);
+      }
+    }, delay);
+  }
+  const open = () => connectGuest({
+    ...options, ticket,
+    onClose(reason, dropped) {
+      current = null;
+      if (dropped) retry(reason);
+      else end(reason);
+    },
+  });
+  current = await open();
+  window.addEventListener("pagehide", stop);
+  return {
+    seat: current.seat,
+    send(mask) { current?.send(mask); },
+    menu(event) { return current?.menu(event) ?? false; },
+    close() { current ? current.close() : end("Left room."); },
+  };
+}
+
+async function connectGuest({
   video, canvas, invite = location.href, iceServers, peerOptions,
-  onSeat, onState, onRoute, onStatus, onLatency, onClose,
+  onSeat, onState, onRoute, onStatus, onLatency, onClose, ticket,
 }) {
   const parsed = invite && validInvite(invite) ? invite : readInvite(invite);
   if (!parsed) throw Error("Use the full private invite including its fragment.");
@@ -460,12 +535,14 @@ export async function joinRoom({
   const link = await openLinks({ ...parsed, iceServers, peerOptions, onStatus });
   const storageKey = "rumble-seat:" + parsed.room;
   let preferred, resume, seat, route, rtc, heartbeat, ping, startup, stall;
-  let seq = 0, held = 0, closed = false, decoding = false, relayRequested = false;
+  let seq = 0, held = 0, closed = false, decoding = false, relayRequested = false, lastPong;
   try {
     const saved = JSON.parse(sessionStorage.getItem(storageKey));
     preferred = SEATS.includes(saved) ? saved : saved?.seat;
     if (isKey(saved?.resume)) resume = saved.resume;
   } catch { /* storage disabled */ }
+  // An in-memory ticket also works in file tabs that block storage.
+  if (ticket?.resume) ({ preferred, resume } = ticket);
 
   function setRoute(next) {
     if (closed || next === route) return;
@@ -474,7 +551,7 @@ export async function joinRoom({
     clearTimeout(stall);
     video.hidden = next !== "direct";
     if (canvas) canvas.hidden = next !== "relay";
-    if (socket && next === "direct") {
+    if (next === "direct" && (socket || relayRequested)) {
       relayRequested = false;
       link.send({ t: "route", route });
     }
@@ -482,7 +559,7 @@ export async function joinRoom({
   }
   function fallback() {
     if (closed || relayRequested) return;
-    if (!socket) return close("Video connection failed. Try a hosted room.");
+    if (!canvas) return close("Video connection failed. Try a hosted room.");
     // No JPEG leaves the host until a guest asks for fallback. Keep trying
     // WebRTC in parallel and switch the display only on a decoded picture.
     clearTimeout(startup);
@@ -509,7 +586,8 @@ export async function joinRoom({
 
   function control(message) {
     if (message.t === "pong" && Number.isFinite(message.time)) {
-      onLatency?.(Math.max(0, Math.round(performance.now() - message.time)));
+      lastPong = performance.now();
+      onLatency?.(Math.max(0, Math.round(lastPong - message.time)));
     }
   }
   function send(mask) {
@@ -527,8 +605,8 @@ export async function joinRoom({
   }
   function release() { send(0); }
   function visibility() { if (document.hidden) release(); }
-  function leave() { close(); }
-  function close(reason = "Left room.") {
+  function leave() { close("Left room.", !!ticket); }
+  function close(reason = "Left room.", dropped = false, denied = false) {
     if (closed) return;
     closed = true;
     clearTimeout(startup);
@@ -540,20 +618,20 @@ export async function joinRoom({
     document.removeEventListener("visibilitychange", visibility);
     video.removeEventListener("playing", playing);
     video.removeEventListener("waiting", waiting);
-    if (seat !== undefined) link.send({ t: "leave" });
+    if (seat !== undefined && !dropped) link.send({ t: "leave" });
     rtc?.close();
     link.close();
     video.srcObject = null;
     video.hidden = true;
     if (canvas) canvas.hidden = true;
-    if (seat === undefined) rejectAdmission(Error(reason));
-    else onClose?.(reason);
+    if (seat === undefined) rejectAdmission(Object.assign(Error(reason), { denied }));
+    else onClose?.(reason, dropped);
   }
   let rejectAdmission;
   const ready = new Promise((resolve, reject) => {
     rejectAdmission = reject;
     startup = setTimeout(() => close("The host did not accept the invite."), 10000);
-    link.onclose = close;
+    link.onclose = reason => close(reason, reason !== "Host ended the room.");
     link.onframe = async blob => {
       if (!relayRequested || closed || decoding || seat === undefined) return;
       decoding = true;
@@ -577,14 +655,16 @@ export async function joinRoom({
       if (closed) return;
       if (seat === undefined) {
         if (message.t === "reject") {
+          if (ticket?.resume) return close("Your seat is no longer available.", false, true);
           if (message.reason === "occupied") return close("Your previous seat is in use. Close your other tab or wait a moment, then try again.");
           if (message.reason === "blocked") return close("Your previous seat is closed for this round. Try again between battles.");
           return close("Room full.");
         }
         if (message.t !== "welcome" || !SEATS.includes(message.seat)) return close("Invalid host response.");
         seat = message.seat;
+        if (ticket && isKey(message.resume)) Object.assign(ticket, { preferred: seat, resume: message.resume });
         clearTimeout(startup);
-        startup = socket ? setTimeout(fallback, VIDEO_GRACE)
+        startup = canvas ? setTimeout(fallback, socket ? VIDEO_GRACE : 5000)
           : setTimeout(() => close("No video received from the host."), 20000);
         try {
           sessionStorage.setItem(storageKey, JSON.stringify({ seat, resume: message.resume }));
@@ -596,7 +676,12 @@ export async function joinRoom({
         document.addEventListener("visibilitychange", visibility);
         rtc = media(link, { onStream, onControl: control, onFailure: fallback });
         heartbeat = setInterval(() => send(held), 120);
-        const probe = () => rtc.control({ t: "ping", time: performance.now() });
+        lastPong = performance.now();
+        const probe = () => {
+          const time = performance.now();
+          if (ticket && !document.hidden && time - lastPong > 7000) return close("Host stopped responding.", true);
+          rtc.control({ t: "ping", time });
+        };
         ping = setInterval(probe, 1000);
         probe();
         onSeat?.(seat);
@@ -607,11 +692,12 @@ export async function joinRoom({
         case "ice": case "offer": return rtc.receive(message);
         case "state": return onState?.(message.state);
         case "noMedia": return fallback();
-        case "expired": return close("Controller disconnected. Reopen the invite to rejoin.");
+        case "ended": return close("Host ended the room.");
+        case "expired": return close("Controller disconnected. Reopen the invite to rejoin.", true);
         default: control(message);
       }
     };
-    link.send({ t: "hello", key: parsed.key, preferred, resume });
+    link.send({ t: "hello", key: parsed.key, preferred, resume, reconnect: !!ticket });
   });
   return ready;
 }
