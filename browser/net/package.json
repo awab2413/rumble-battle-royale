@@ -1,0 +1,22 @@
+{
+  "name": "rumble-browser-rooms",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node --test tests/*.test.mjs",
+    "test:live": "node --test tests/live.mjs",
+    "test:live:hd": "RUMBLE_HD=1 node --test tests/live.mjs"
+  },
+  "dependencies": {
+    "peerjs": "1.5.5",
+    "ws": "8.23.4"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "playwright": "1.66.1"
+  }
+}

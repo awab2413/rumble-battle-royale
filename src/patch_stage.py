@@ -8,6 +8,7 @@ STAGES = {'battle_02', 'battle_04', 'battle_06', 'battle_08'}
 ARENA_WAVE = 77 # shared with the PvP hit and knockout callbacks
 START = 0x11bd
 STOP = 0x1289
+RESULT_TEXT = '\0KO\0P{1} WON\0'.encode('utf-16be')
 
 def build():
     # All addresses are absolute instruction words in the original script.
@@ -116,27 +117,32 @@ def build():
     assert len(code)<=STOP-START, len(code)
     return code,labels
 
+def changes():
+    """Yield replacements in PKC code words, shared by both hosts."""
+    code,labels=build()
+    yield START,code
+    for pc,target in [(0x1573,'start'),(0x15d8,'tick'),(0x1d61,'intro')]:
+        yield pc,[0x1a000000|labels[target]]
+
 def patch(name,data):
     if Path(name).stem not in STAGES: return data
     header = unpack_from('>8I',data)
     if header != (0x706b1a20,1024,30124,26,3,681,35,0):
         raise ValueError('Unsupported arena script '+name)
     words=list(unpack_from('>%dI'%(header[2]//4),data,32))
-    code,labels=build()
     for pc,old in [(0x11bc,0x1c001289),(0x11bd,0x20000000),(0x11be,0x01160017),
                    (0x1573,0x1a001b31),(0x15d8,0x1a001a1d),(0x1d61,0x1a000422)]:
         if words[pc]!=old: raise ValueError(f'{name} unsupported word {pc:x}')
     for word in words:
         if word>>24 in (26,68) and START<=word&0xffffff<STOP:
             raise ValueError('Unexpected generator reference')
-    words[START:START+len(code)]=code
-    for pc,target in [(0x1573,'start'),(0x15d8,'tick'),(0x1d61,'intro')]:
-        words[pc]=0x1a000000|labels[target]
+    for at,seq in changes():
+        words[at:at+len(seq)]=seq
     result=bytearray(data)
     pack_into('>%dI'%len(words),result,32,*words)
     off=32+header[2]
     if result[off:off+26].decode('utf-16be')!='\0???\0{1} {2}\0':
         raise ValueError('Unexpected string table')
-    result[off:off+26]='\0KO\0P{1} WON\0'.encode('utf-16be')
+    result[off:off+26]=RESULT_TEXT
     assert len(result)==len(data)
     return bytes(result)

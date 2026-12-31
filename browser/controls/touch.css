@@ -1,0 +1,154 @@
+/* The game UI owns the root's visibility and its position beside the stage. */
+.rumble-controls {
+  --rc-surface: linear-gradient(#fefeff,#dddde0 27%,#f7f7f7 65%,#b8bbc3 95%,#90969d);
+  --rc-ink: #08090c;
+  --rc-ring: inset 0 0 0 2px #8e9199,inset 0 0 0 4px #e5e5ed;
+  box-sizing: border-box;
+  width: 100%;
+  padding-inline: env(safe-area-inset-left, 0px) env(safe-area-inset-right, 0px);
+  margin-inline: auto;
+  container-type: inline-size;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.rumble-controls * { box-sizing: border-box; }
+
+.rc-layout {
+  --rc-size: 146px;
+  --rc-hit: 72px;
+  display: grid;
+  grid-template-columns: var(--rc-size) minmax(0, 1fr) calc(2 * var(--rc-hit) + 12px);
+  align-items: center;
+  gap: 10px;
+  max-width: 850px;
+  margin-inline: auto;
+  padding: 10px 6px 14px;
+}
+
+.rc-stick {
+  touch-action: none;
+  width: var(--rc-size);
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  color: #ccccd449;
+  background:
+    radial-gradient(circle at 50% 47%,#08090d 41%,#12161a 44%,#070809 46%,#1d242a 47%,#050708 65%,transparent 66%),
+    linear-gradient(125deg,#fff,#636773 19%,#16191e 53%,#d6e1e8 82%,#6c777e);
+  border: 2px solid #080b0e;
+  border-radius: 50%;
+  box-shadow: 0 3px 0 #030406,inset 0 0 0 1px #e7f4f972;
+}
+.rc-stick > * { grid-area: 1 / 1; pointer-events: none; }
+.rc-stick svg { width: 96%; height: 96%; fill: white; filter: drop-shadow(0 1px 1px #000); }
+.rc-knob {
+  display: block;
+  width: 42%;
+  aspect-ratio: 1;
+  border: 2px solid #10151d;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at 50% 56%,#87909b 10%,#eff0f3 58%,#fafbfc 61%,#90959e 82%);
+  box-shadow: 0 4px 2px #000b,inset 0 -3px 1px #555a66,inset 0 1px 1px white;
+}
+.rc-knob::after {
+  content: "";
+  display: block;
+  width: 56%;
+  aspect-ratio: 1;
+  margin: 22%;
+  clip-path: polygon(34% 0,66% 0,66% 34%,100% 34%,100% 66%,66% 66%,66% 100%,34% 100%,34% 66%,0 66%,0 34%,34% 34%);
+  background: linear-gradient(#6b7481,#c1c9d1);
+}
+
+.rc-menu, .rc-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.rc-actions { grid-template-rows: 46px var(--rc-hit); }
+.rc-menu { grid-template-columns: 84px 52px; grid-auto-rows: 44px; justify-content: center; }
+.rumble-controls button {
+  display: inline-flex;
+  justify-self: stretch;
+  width: auto;
+  min-width: 0;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 0;
+  margin: 0;
+  color: var(--rc-ink);
+  font: 750 15px/1 "Arial Narrow", "Helvetica Neue", Arial, sans-serif;
+  letter-spacing: -0.02em;
+  border: 0;
+  border-radius: 0;
+  clip-path: polygon(0 0,calc(100% - 8px) 0,100% 8px,100% 100%,8px 100%,0 calc(100% - 8px));
+  box-shadow: var(--rc-ring);
+  background: var(--rc-surface);
+  appearance: none;
+  touch-action: none;
+  cursor: pointer;
+  transition: transform 60ms ease, box-shadow 60ms ease;
+}
+.rumble-controls button svg {
+  width: 16px;
+  height: 16px;
+  stroke: var(--rc-ink);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  fill: none;
+}
+.rumble-controls .rc-start { font-size: 25px; }
+.rumble-controls .rc-hit {
+  justify-self: center;
+  width: var(--rc-hit);
+  border-radius: 50%;
+  clip-path: none;
+  border: 0;
+  color: var(--rc-ink);
+  background: radial-gradient(ellipse at 47% 27%,white 18%,#eeeeef 65%,#a8aab5 80%);
+  box-shadow: 0 4px 1px #515860, 0 5px 5px #010304,inset 0 0 0 2px #a0a5ad;
+  font-size: calc(var(--rc-hit) * 0.44);
+  font-weight: 900;
+}
+.rumble-controls .rc-two {
+  box-shadow: 0 4px 1px #13667d,0 5px 5px #010304,inset 0 0 0 3px #41c6f4,inset 0 0 10px 5px #a0f8ff;
+}
+.rumble-controls button:focus-visible { outline: 3px solid white; outline-offset: 3px; }
+.rumble-controls button.rc-held {
+  transform: translateY(3px);
+  box-shadow: inset 0 0 0 3px #36c9ff,inset 0 0 10px 5px #80f7ff;
+  background: linear-gradient(#a6faff,#fff 45%,#b6f8ff);
+}
+
+@container (max-width: 526px) {
+  .rc-layout {
+    --rc-size: clamp(100px, 40cqw, 142px);
+    --rc-hit: clamp(52px, 19cqw, 64px);
+    grid-template-columns: 1fr calc(2 * var(--rc-hit) + 12px);
+    grid-template-rows: 42px auto;
+    padding-block: 5px 9px;
+    gap: 9px;
+  }
+  .rc-stick { grid-row: 1 / 3; }
+  .rc-menu { grid-auto-rows: 42px; grid-template-columns: minmax(0, 1fr) 44px; gap: 6px; }
+  .rc-actions { grid-template-rows: 42px var(--rc-hit); row-gap: 9px; }
+}
+@container (max-width: 330px) {
+  .rumble-controls button { font-size: 13px; }
+  .rumble-controls .rc-start { font-size: 24px; }
+  .rumble-controls .rc-hit { font-size: 26px; }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  @container (min-width: 527px) {
+    .rc-layout { --rc-size: 112px; --rc-hit: 56px; padding-block: 4px 8px; }
+    .rc-actions { grid-template-rows: 44px var(--rc-hit); row-gap: 8px; }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rumble-controls button { transition: none; }
+}

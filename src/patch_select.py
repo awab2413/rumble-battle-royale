@@ -14,21 +14,33 @@ import re, struct
 # 1 = original pre-battle lobby, 2 = arena, 0 = selector only (testing).
 MAP_INDEX = 2
 
-def patch(name, data):
+def layout(name):
     lobby = name == 'battle_01' and MAP_INDEX == 2
+    step = -2 if name == 'terminal_03' or lobby else 0
+    return lobby,0x15a3,0x15a5,0x15de+step,0x1b35+step
+
+def patch(name, data):
+    lobby,head,body,tail,cave = layout(name)
     if not lobby and not re.fullmatch(r'terminal_(?:[CABS]01|03)',name):
         return data
     if data[:4] != b'pk\x1a ':
         raise ValueError('Unexpected .pkc format: '+name)
     n = struct.unpack_from('>I', data, 8)[0]//4
     words = list(struct.unpack_from('>%dI'%n, data, 32))
-    step = -2 if name == 'terminal_03' or lobby else 0
-    head,body,tail,cave = 0x15a3,0x15a5,0x15de+step,0x1b35+step
     if (words[head:head+4] != [0x40000001,0x1d000000+tail+1,0x1a0014ce,0x1f000000] or
         words[tail-2:tail+1] != [0x1b000288,0x1f000000,0x1c000000+head] or
         words[0x1571:0x1574] != [0x1b00005f,0x1d001575,0x1a000000+cave-2] or
         words[cave-2] != 0x20000000 or words[cave-1]!=0x0100000e):
         raise ValueError('Unexpected Terminal routine layout: '+name)
+    for at,seq in changes(name):
+        words[at:at+len(seq)]=seq
+    result = bytearray(data)
+    struct.pack_into('>%dI'%n,result,32,*words)
+    return bytes(result)
+
+def changes(name):
+    """Yield replacements in PKC code words, shared by both hosts."""
+    lobby,head,body,tail,cave = layout(name)
     out=[];labels={};refs=[]
     def mark(label):
         labels[label]=cave+len(out)
@@ -71,9 +83,6 @@ def patch(name, data):
     out.append(0x1c000000+body)
     for i,label in refs:out[i]|=labels[label]
     assert len(out)<=0x88
-    words[head]=0x1c000000+labels['open']
-    words[tail]=0x1c000000+(labels['poll'] if MAP_INDEX else body)
-    words[cave:cave+len(out)]=out
-    result = bytearray(data)
-    struct.pack_into('>%dI'%n,result,32,*words)
-    return bytes(result)
+    yield head,[0x1c000000+labels['open']]
+    yield tail,[0x1c000000+(labels['poll'] if MAP_INDEX else body)]
+    yield cave,out

@@ -1,25 +1,48 @@
 # Rumble Battle Royale
 
-A fan-made free-for-all mod for the US WiiWare version of Pokémon Rumble. One Apple silicon Mac runs the original game in a silent Dolphin core. Up to four people share the arena through their browsers.
+Play the original US WiiWare version of Pokémon Rumble with friends online. Fight each other or take on a boss together. One host runs the game. Up to three friends can join in a browser.
 
-**Joining a friend?** Ask them to click **Create room → Copy invite link**. Open the full link in Chrome, click **Join game**, then press **R** for a random party or **J** to join the original Pokémon list. Guests need only a browser. The GitHub link contains the source. Each live match has a separate invite.
+## Play in Chrome
 
-**Hosting your own match?** You need your own game, a compatible Dolphin save, and an Apple silicon Mac. This repository contains the mod, the browser controls and the installer. It includes no game, save, artwork, emulator binary or live room credentials.
+**Hosting?** On a Mac, double-click [Play Rumble.command](Play%20Rumble.command). On other computers run `python3 browser/serve.py --auto`. Leave the launcher open and select your own US v1 WiiWare WAD in Chrome. No save or Dolphin app is needed. The first build needs Python 3.9+, Git, Node.js 20+, npm and internet access.
 
-## Set up with Codex
+The launcher reuses your running host. On Apple silicon it prefers a verified local helper for 1080p play. Elsewhere, or if the helper cannot be built, Chrome runs the game directly. Both use the same menus, controls and match rules.
+
+**Joining?** Open the full private invite link or save the host's HTML invitation and open it in Chrome. Click **Join game**. Guests need only a browser. If the URL begins with `127.0.0.1`, ask the host for a **Play online** invite instead.
+
+| Mode | How to win |
+| --- | --- |
+| **Battle Royale** | Be the last team standing. Fill empty seats with CPU teams if you like. |
+| **Co-op Survival** | Clear three waves together, then beat Mewtwo, Dialga, Palkia or Giratina. Your attacks pass harmlessly through your teammates. |
+| **Survival Battle** | Outlast your friends and defeat the 8, 12 or 19 wild rivals in the ring. |
+
+1. Choose a mode, one to three lives and one of four original arenas. For a first co-op run, try three lives on the water arena. Each player brings their own team, and the number of rivals scales with the party.
+2. Choose **Invite Friends → Play online**. **Save invite file** works with no extra tools. **Create link → Copy link** is also available when the launcher finds cloudflared. Only choosing **Create link** opens a temporary public guest page. Keep invitations private and close the room after playing.
+3. Build a team from the original roster, pick up to two moves per Pokémon, or use the suggested defaults. Everyone gets 700 Power for drafted toys. Guests press **Ready!** and P1 starts the match.
+4. Move with WASD or arrows. Use J and K to attack, Space to guard and Shift to sprint. Press F for fullscreen. Use the speaker button for sound and **?** for help. The next toy takes over after a knockout.
+
+**Protect** covers you for 0.4 seconds. Tap Space just before impact to earn a gold flash. Press J or K to counter immediately, or start a sprint to escape. A blue spark means you blocked the hit and have to wait for the shield to drop. If your opponent guards too early and blocks nothing, you have 0.2 seconds to punish the miss.
+
+Read the [browser guide](browser/README.md) for full controls, rules, privacy, performance and tests. Leave games, saves, art and runtime binaries out of the source tree.
+
+## Desktop edition
+
+The original Apple silicon installation below uses a local Dolphin core with a private copy of your existing save. It has its own launcher, rooms and selection rules. Use this route if you want to play with a saved collection.
+
+### Set up with Codex
 
 Paste this into Codex on the Mac that will host the game.
 
 > Set up https://github.com/awab2413/rumble-battle-royale on this Mac. Read README.md and AGENTS.md. Check my local Dolphin installation, USA WPSE01 WAD and save. Keep my original files intact. Help me supply any missing prerequisites, run setup.py and verify the arena test passes. Open the installed Play Free-for-all.command and leave Chrome at Battle setup.
 
-## Host requirements
+### Host requirements
 
 - Apple silicon macOS with a graphical desktop, Chrome, Python 3.9 or newer and Xcode Command Line Tools.
 - [Dolphin](https://dolphin-emu.org/download/) in Applications or ~/Applications. In Dolphin, install your USA WAD using **Tools → Install WAD**. Use your own saved progress that reaches the Terminal with multiplayer unlocked, at least 12 toys and enough distinct species for three-toy parties. Close Dolphin before setup.
 - Keep the original WAD file. The tested US release has SHA-256 `3edf8518c33ea03a04a0c519ae586a29e9b40a32327be72623277773ac88f680`.
 - Homebrew under `/opt/homebrew`, Node.js 20 or newer and jpeg-turbo. Online invites also need cloudflared.
 
-## Manual installation
+### Manual installation
 
 From a Terminal on the host Mac, install missing dependencies and clone the source.
 
@@ -52,7 +75,7 @@ Keep the launcher's Terminal window and Chrome tab open. Use [the host page](htt
 
 A knockout brings in the next Pokémon in selection order. The last party standing wins. Press **J** after the result for another round. CPUs choose again each round. See [playing instructions](PLAYING.txt) and [guest networking](relay/README.md).
 
-## How setup works
+### How setup works
 
 The installer builds outside this checkout. It copies the WAD and the title's save into a private folder, reads the installed title for names, artwork and patch offsets, and builds the C++ helper. It downloads the Apple silicon [Libretro Dolphin core](https://buildbot.libretro.com/nightly/apple/osx/arm64/latest/) and checks its digest against tested versions. It generates a new local selector snapshot and tests abilities, party selection, rematches and arena entry before installing. No room opens during setup.
 
@@ -64,7 +87,7 @@ The installer builds outside this checkout. It copies the WAD and the title's sa
 - **Already installed** — Open the installed launcher. To test an update, use `--destination` with a new empty path and launch from there. Run one host at a time.
 - **Guest link stopped working** — Keep the host awake. Reloading or closing the host ends the room. Use **Retry room** or create a new room and share the new full link privately.
 
-## Privacy and attribution
+### Privacy and attribution
 
 Anyone with the full invite can watch gameplay and use an open player slot. The host uses WebRTC where possible, with a temporary Cloudflare tunnel for signaling and fallback video and controls. The game and saves stay on the host. Never post a live invite, game file, save, generated patch data or snapshot to GitHub.
 
