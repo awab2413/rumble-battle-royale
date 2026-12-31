@@ -46,6 +46,18 @@ CAVE = bytes.fromhex(
     '1c0003531b0002881f0000001c00034619ff0003400000000c0000001d000366'
     '1b0002881f0000001c00035f19010001'
 )
+def changes(name):
+    """Yield replacements in PKC code words, shared by both hosts."""
+    at=0x346
+    for site,original,body,resume in HOOKS[name]:
+        fallback = at+7+len(body)
+        seq=[BR,JF|fallback,MARKER,ARENA,EQ,JF|fallback,*body,J|resume,original,J|(site+1)]
+        if at+len(seq)>0x343+len(CAVE)//4:
+            raise ValueError('script patch exceeded verified storage')
+        yield site,[J|at]
+        yield at,seq
+        at+=len(seq)
+
 def patch(name, data):
     name = Path(name).stem
     if name not in HOOKS:
@@ -62,15 +74,9 @@ def patch(name, data):
             continue
         if ins>>24 in (26,28,29,36,37,38,68) and 0x344<=(ins&0xffffff)<0x421:
             raise ValueError(f'{name}: reused routine referenced at {pc:04x}')
-    at=0x346
     for site,original,body,resume in HOOKS[name]:
         if w[site]!=original:
             raise ValueError(f'{name}: unexpected word at {site:04x}')
-        fallback = at+7+len(body)
-        seq=[BR,JF|fallback,MARKER,ARENA,EQ,JF|fallback,*body,J|resume,original,J|(site+1)]
-        if at+len(seq)>0x343+len(CAVE)//4:
-            raise ValueError('script patch exceeded verified storage')
-        w[site]=J|at
+    for at,seq in changes(name):
         w[at:at+len(seq)]=seq
-        at+=len(seq)
     return data[:32]+struct.pack('>%dI'%len(w),*w)+data[32+codebytes:]

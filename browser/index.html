@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#080b0e">
+  <title>Pokémon Rumble · Battle Royale</title>
+  <link rel="icon" href="data:,">
+  <!--GUEST_CSS-->
+</head>
+<body>
+  <section id="lobby">
+    <div class="shell">
+      <div class="panel">
+        <h1>Pokémon <strong>Rumble</strong></h1>
+        <h2>Battle Royale</h2>
+        <div class="invited">
+          <button id="choose" type="button" hidden>Join game</button>
+          <input type="file" hidden id="file" accept=".wad">
+        </div>
+        <p id="note" role="status">Open this page in Chrome with JavaScript enabled.<br>If you received an invite, save it and open the file directly.</p>
+        <div id="loader" hidden><i></i></div>
+        <p id="error" role="alert"></p>
+        <button id="alternative" type="button" hidden>Try again</button>
+      </div>
+    </div>
+  </section>
+  <main hidden>
+    <article>
+      <div id="stage">
+        <canvas id="screen" width="1280" height="960" aria-label="Pokémon Rumble game screen"></canvas>
+        <video hidden muted autoplay playsinline id="watch" aria-label="Host game video"></video>
+        <canvas id="menuCanvas" hidden width="1920" height="1080" aria-label="Battle menu"></canvas>
+        <div id="menuPad" hidden role="group" aria-label="Menu controls"></div>
+        <input id="findToy" hidden type="search" maxlength="24" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Search by name or No." aria-label="Search Pokémon">
+        <section id="setup" aria-label="Battle setup" hidden>
+          <canvas hidden id="plate" width="1920" height="1080"></canvas>
+          <div id="quickOptions">
+            <div id="setupTitle">Battle setup</div>
+            <h2>Battle Royale</h2>
+            <div id="choices">
+              <div class="option">
+                <b>Party size</b>
+                <button type="button" data-row="0" data-dir="-1" aria-label="Decrease party size"></button>
+                <output id="lives">1 Pokémon</output>
+                <button type="button" data-row="0" data-dir="1" aria-label="Increase party size"></button>
+              </div>
+              <div class="option">
+                <b>CPU opponents</b>
+                <button type="button" data-row="1" data-dir="-1" aria-label="Fewer CPU opponents"></button>
+                <output id="cpus">Friends only</output>
+                <button type="button" data-row="1" data-dir="1" aria-label="More CPU opponents"></button>
+              </div>
+              <button id="select" type="button">Choose Pokémon</button>
+            </div>
+            <div id="hint" role="status"></div>
+          </div>
+        </section>
+        <div id="strip" hidden></div>
+        <div id="tip" role="status" hidden></div>
+        <div id="transition" hidden>Returning to the selector…</div>
+      </div>
+    </article>
+    <section id="battleBar" aria-label="Lives and abilities" hidden>
+      <div id="meters" hidden></div>
+      <canvas id="gaugeArt" width="1920" height="132" aria-hidden="true" hidden></canvas>
+    </section>
+    <section id="handheld" hidden aria-label="Your party">
+      <div><b id="mySeat"></b><strong id="myToy"></strong><span id="myPower"></span></div>
+      <div id="myMoves">
+        <span><kbd>2</kbd><span id="move2"></span></span>
+        <span><kbd>1</kbd><span id="move1"></span></span>
+      </div>
+      <small id="myParty"></small>
+    </section>
+    <div id="touch" hidden></div>
+    <footer>
+      <b id="seat">P1</b>
+      <span id="stats" title="Game updates and emulation speed"></span>
+      <div id="keys"></div>
+      <button id="random" hidden type="button" aria-keyshortcuts="R"><kbd>R</kbd> Random party</button>
+      <button id="reset" hidden type="button">Battle setup</button>
+      <button id="room" type="button">Invite Friends</button>
+      <button class="icon" id="sound" type="button" aria-label="Turn on sound" title="Turn on sound">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 9h4l5-4v14l-5-4H3Z"/>
+          <path id="silent" d="m16 9 5 6m0-6-5 6"/>
+          <path id="audible" d="M16 8q4 4 0 8M19 5q7 7 0 14"/>
+        </svg>
+      </button>
+      <button class="icon" id="help" type="button" aria-label="Controls and help" title="Controls and help">?</button>
+      <button class="icon" id="fullscreen" type="button" aria-label="Fullscreen" title="Fullscreen (F)">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M2 9V2H9 M15 2H22V9 M22 15V22H15 M9 22H2V15"/></svg>
+      </button>
+    </footer>
+    <div id="notice" role="status" hidden></div>
+    <dialog id="network" aria-labelledby="networkTitle" aria-describedby="roomState members privacy">
+      <form method="dialog"><button type="submit" class="close" aria-label="Close room settings">×</button></form>
+      <h3 id="networkTitle">Create room</h3>
+      <p id="roomState" role="status"></p>
+      <div id="members" hidden></div>
+      <div id="roomActions">
+        <button id="openOnline" type="button">Play online</button>
+        <button id="openLocal" type="button" hidden>On this device</button>
+      </div>
+      <div id="invite" hidden>
+        <input id="link" aria-label="Private room link" readonly>
+        <button id="shareLink" hidden type="button">Create link</button>
+        <button id="copy" type="button">Copy invite</button>
+        <button id="end" type="button">Close room</button>
+      </div>
+      <p class="small" id="privacy"></p>
+    </dialog>
+    <dialog id="guide" aria-labelledby="guideTitle">
+      <form method="dialog"><button type="submit" class="close" aria-label="Close controls">×</button></form>
+      <h3 id="guideTitle">Controls</h3>
+      <dl>
+        <dt>Arrows / WASD</dt><dd>Move or select</dd>
+        <dt>J / X / 2</dt><dd>Confirm or use move 2</dd>
+        <dt>K / Z / 1</dt><dd>Go back or use move 1</dd>
+        <dt>R</dt><dd>Choose a random team</dd>
+        <dt>Enter</dt><dd>Start or get ready</dd>
+        <dt>Space</dt><dd>Protect or turn the page</dd>
+        <dt>Shift / C</dt><dd>Sprint or go back a page</dd>
+        <dt>F</dt><dd>Toggle fullscreen</dd>
+      </dl>
+      <p class="small">Tap a Pokémon or a move to change it. Hold to preview and swipe to turn the page.</p>
+      <p class="small" id="guardHelp" hidden>Use Protect just before a hit. When the spark flashes gold, press an attack or sprint to break out early.</p>
+      <p class="small">On a gamepad, use the stick or D-pad to move. The bottom and right buttons attack. The left shoulder button sprints and the right one protects.</p>
+      <label id="picture" hidden>Frame rate
+        <select id="cadence" aria-label="Frame rate">
+          <option value="auto">Automatic</option>
+          <option value="full">Up to 60 fps</option>
+          <option value="half">Up to 30 fps</option>
+          <option value="third">Up to 20 fps</option>
+        </select>
+      </label>
+      <button id="rate" type="button" hidden>Frame rate</button>
+      <button id="toggleTouch" type="button">Show touch controls</button>
+    </dialog>
+  </main>
+  <script>window.rumbleInvite = "__ROOM_FRAGMENT__"</script>
+  <!--GUEST_JS-->
+</body>
+</html>
