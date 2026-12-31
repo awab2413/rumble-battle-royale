@@ -6,7 +6,7 @@ One player opens their US WiiWare game in Chrome. Up to three friends can join f
 
 1. On Mac open **[Play Rumble.command](../Play%20Rumble.command)**. From a terminal run `python3 browser/serve.py --auto`. The launcher reuses a running game. On Apple silicon it prefers the local Mac helper for 1080p play and otherwise runs the same game inside Chrome. The first build needs Git, Python 3.9+, Node.js 20+, npm and internet access. Mac acceleration also needs Apple Command Line Tools and a Node installation with headers.
 2. Leave the Terminal window open. In desktop Chrome with hardware acceleration enabled, choose or drop the original US v1 WiiWare WAD onto the page. The host checks the file and executable before patching a temporary session. You don't need Dolphin.app or a save.
-3. At the title choose **Battle Royale** for up to four player or CPU teams, or **Survival Battle** for a free-for-all with 8, 12 or 19 native CPU rivals. Change **Team Size** to choose one, two or three lives. Switch between the original water, sand, lava and sky arenas. In Survival, the rivals become tougher as you go from Rank C to Rank S. Battle Royale keeps the same balance on every map. Pick **Choose Pokémon**.
+3. Choose **Battle Royale** for player and CPU teams, **Co-op Survival** to fight together, or **Survival Battle** to face each other and 8, 12 or 19 CPU rivals. Choose one to three lives under **Team Size**, select an arena and pick **Choose Pokémon**.
 4. Choose a toy or one of its two moves to edit it. **Default Moves** restores the suggested pair. Select a teammate again to swap places. Search by name or three-digit number. Use the type arrows to narrow the list. Gold stars indicate a move matching one of the toy's own types. The move panel shows the attack's base power and relative speed. **Random Team** fills only your own team.
 5. Each friend presses **Ready!**. P1 chooses **Start Battle!** after the game has finished opening the ring. When a toy goes down the next one comes in with full HP. P1 chooses **Next Round** after the result. Everyone keeps their team and can change it before the rematch. **Battle setup** returns everyone to the team menu without scoring the round.
 
@@ -40,6 +40,19 @@ The online options contact PeerJS for signaling and use WebRTC for video, audio 
 
 Mouse and touch work directly on the menus. Hold a guest phone upright for a larger team and move picker. Hold a Pokémon or move to preview it, swipe sideways to turn the page and tap to choose. Turn the phone sideways for a wider view of the same arena. The **?** menu toggles touch controls and lets the host change the frame rate. Sound starts muted on each device. Use the speaker icon for the game's own audio and menu effects. Nothing needs microphone or camera access.
 
+### Co-op Survival
+
+Pick a boss, then take on the arena solo or with up to three friends. Your attacks cannot damage teammates. Each player keeps their own reserves. A player who loses their last Pokémon can watch the others finish the run.
+
+| Players | Wave 1 | Wave 2 | Wave 3 |
+| --- | --- | --- | --- |
+| 1 | 4 | 6 | 8 |
+| 2 | 6 | 8 | 10 |
+| 3 | 8 | 10 | 12 |
+| 4 | 10 | 12 | 14 |
+
+Beat each wave within 60 seconds. The clock refills between waves. Your HP and remaining lives carry over. The last fight is against **Mewtwo**, **Dialga**, **Palkia** or **Giratina**. The boss has more HP against larger groups. Water (C) and Sand (B) give the boss a solo entrance. Lava (A) adds two guards and Sky (S) adds three. Beat the boss and any guards to win together, even if only one teammate survives. If everyone runs out of lives or the timer expires, the whole team loses.
+
 ### Match rules
 
 - Choose one toy per life in battle order. A species can appear only once on each team. Different players may choose the same species. The picker reads all 257 species and 14 extra forms in this release, including original model sizes and idle animations. Move choices come from the toy's own game data. The second move can be removed.
@@ -47,7 +60,7 @@ Mouse and touch work directly on the menus. Hold a guest phone upright for a lar
 - The custom matches reserve Protect for the shared guard button. Native Protect and Detect would grant an extra shield. The picker also omits six direct or linked KO moves, Explosion, Selfdestruct and four moves that need an ally. The remaining 363 moves are distributed across the species' own learnsets. Every toy needs at least one attack that can finish a fight by itself. See [move rules](battle/loadout.mjs).
 - **Protect** lasts 24 game updates (0.4 seconds). You can walk with the shield up. A hit in its first 9 updates (0.15 seconds) flashes gold and cuts the recharge from three seconds to two. While the shield is still up, press a new attack or start a moving sprint to drop it and act immediately. A later hit flashes blue and leaves 4 updates of recovery after the shield drops. Miss completely and you are open for 12 updates (0.2 seconds). Recharge starts on activation. Holding Protect cannot trigger a second shield.
 - Sprint is 1.7× walking speed for up to three seconds. The bar starts recharging after half a second. Empty it completely and you have to let it refill.
-- Last team standing wins. In Survival, all native rivals also have to be defeated. The initial 60 seconds can extend once by 50 seconds. At the deadline, live native rivals prevent a player win. Otherwise remaining lives decide, followed by current HP as a fraction of maximum HP. A perfect tie gives no winner.
+- In the two free-for-all modes, the last team standing wins. In Survival Battle, all native rivals also have to be defeated. The initial 60 seconds can extend once by 50 seconds. At the deadline, live native rivals prevent a player win. Otherwise remaining lives decide, followed by current HP as a fraction of maximum HP. A perfect tie gives no winner.
 - These are starting balance settings. Attack range, type advantages and team composition still matter. For tuning, see [the arena](arena/README.md) and [roster calculations](bootstrap/roster.mjs).
 
 ### Performance and troubleshooting
@@ -108,4 +121,4 @@ npm --prefix browser/net run test:live
 
 On Apple silicon, run `python3 browser/serve.py --hd --build-only`, then use the same two environment variables with `npm --prefix browser/net run test:live:hd`. The [Mac builder](mac/build.py) checks the downloaded arm64 core against the tested SHA-256 digest before using it. A later nightly may differ. In that case the launcher refuses it and automatically uses Chrome in its place. An explicit `--hd` command stops on failure. The Mac audio bridge drains [libretro's per-frame audio callback](https://github.com/libretro/dolphin/blob/master/Source/Core/DolphinLibretro/Audio.cpp) independently of the number of pictures delivered.
 
-The live test runs real game clients with signaling confined to the local test process. It doesn't prove Internet reachability. The optional link tests use a simulated tunnel. Keep the runtime cache and stage under ignored `.player/`. Never commit games, saves, game caches, invite files, generated builds or private logs. See the runtime's [source and license notes](https://github.com/dougchansan/wasm-dolphin/blob/a907b37f3b9d9d81df68fa676adf6dc95035a1e3/cores/dolphin/README.md) before distributing any runtime build.
+The live test runs real game clients with signaling confined to the local test process. It switches from versus to co-op and checks guest recovery in both the private draft and the active co-op fight. It doesn't prove Internet reachability. The optional link tests use a simulated tunnel. Keep the runtime cache and stage under ignored `.player/`. Never commit games, saves, game caches, invite files, generated builds or private logs. See the runtime's [source and license notes](https://github.com/dougchansan/wasm-dolphin/blob/a907b37f3b9d9d81df68fa676adf6dc95035a1e3/cores/dolphin/README.md) before distributing any runtime build.

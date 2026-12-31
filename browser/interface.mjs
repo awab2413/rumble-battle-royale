@@ -281,10 +281,10 @@ const meters = Array.from({ length: 4 }, (_, i) => {
 
 let gaugeKey = ''
 function gaugesFor(state, draw) {
-  const { players, lives, joined, started, active, clock } = state
+  const { players, lives, joined, started, active, clock, coop } = state
   // Movement and numerical HP updates arrive independently of the meters.
   // Don't invalidate the overlay or rebuild hidden text on every such tick.
-  const signature = [joined, lives, started, active, clock?.expired, clock?.overtime,
+  const signature = [joined, lives, started, active, clock?.expired, clock?.overtime, coop?.wave, coop?.between, coop?.hp, coop?.maxHp,
     ...players.map(p => [p.label, p.left, p.alive, p.swapping, p.shield, p.cooldown, p.locked,
       p.guard?.title, p.sprinting, p.energy, p.activeToy?.name, p.activeToy?.moves, p.picks[0]?.name])].join('|')
   if (signature === gaugeKey) return
@@ -320,7 +320,20 @@ function gaugesFor(state, draw) {
     sprint.fill.style.transform = 'scaleX(' + (energy / 180) + ')'
   })
   $('meters').style.setProperty('--width', n * 24.8 + '%')
-  const result = started && !active && (alive <= 1 || clock?.expired)
+  // The champion's camera pauses play, even in a solo run. Hide the HUD
+  // for the whole shot. Only the native result window ends the battle.
+  const result = started && !active && (!!coop || alive <= 1 || clock?.expired)
+  $('objective').hidden = !coop || !started || !active || (coop.final && !coop.remaining)
+  if (coop && started && active) {
+    const boss = coop.final && coop.hp > 0
+    const label = boss ? coop.boss : coop.final ? 'Finish the rivals!' :
+      coop.between ? 'Wave ' + coop.wave + ' clear!' : 'Wave ' + coop.wave + ' / 3'
+    textIfChanged($('waveText'), label)
+    $('bossTrack').hidden = !boss
+    if (boss) $('bossTrack').firstElementChild.style.transform = 'scaleX(' + coop.hp / coop.maxHp + ')'
+    $('objective').setAttribute('aria-label', label + (boss ? '  ' + coop.hp + ' / ' + coop.maxHp + ' HP' : ''))
+    $('waveArt').hidden = !draw
+  }
   const next = me ? 'Waiting for P1' : 'J   Next round'
   tip(result && !state.custom ? (clock?.expired ? 'Time’s up!     ' : '') + next : '')
   $('battleBar').hidden = !started || result
@@ -357,7 +370,10 @@ function handheld({ phase, players, lives }) {
 export function paint(status, draw) {
   const screen = status?.menus?.[me]
   $('guardHelp').hidden = !(screen || status?.custom)
-  if (screen || status?.phase !== 4) gaugeKey = ''
+  if (screen || status?.phase !== 4) {
+    gaugeKey = ''
+    $('objective').hidden = true
+  }
   if ($('findToy').hidden !== (screen !== 'picker')) {
     $('findToy').value = ''
     $('findToy').hidden = screen !== 'picker'

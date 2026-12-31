@@ -2,13 +2,19 @@
 // checkpoint. After this, join and confirm the actual in-game menus with pads.
 import { setRoster } from '../bootstrap/roster.mjs'
 import { configureArena, rivalPools } from '../arena/index.mjs'
+import { BOSSES, configureCoop, firstWave } from '../arena/coop.mjs'
 import { isLegal } from '../catalog/index.mjs'
 import { loadoutIssue } from './loadout.mjs'
 
-export function validateTeams({ lives, parties, cpuMask, rivals, map }, guests, catalog) {
+export function validateTeams({ lives, parties, cpuMask, rivals, map, coop = false, boss }, guests, catalog) {
+  const humans = 1 + [2, 4, 8].filter(seat => seat & guests).length
+  if (typeof coop !== 'boolean' || (coop && (cpuMask !== 0 || rivals !== firstWave(humans) ||
+      !BOSSES.some(item => item.species === boss))) || (!coop && boss !== undefined)) {
+    throw Error('Invalid co-op rules.')
+  }
   if (![1, 2, 3].includes(lives) || !Array.isArray(parties) || parties.length !== 4 ||
       !Number.isInteger(cpuMask) || cpuMask < 0 || cpuMask > 14 || (cpuMask & (1 | guests)) ||
-      ![0, 8, 12, 19].includes(rivals) || ![2, 4, 6, 8].includes(map)) {
+      (!coop && ![0, 8, 12, 19].includes(rivals)) || ![2, 4, 6, 8].includes(map)) {
     throw Error('Invalid battle rules.')
   }
   const playing = 1 | guests | cpuMask
@@ -35,8 +41,9 @@ export function validateTeams({ lives, parties, cpuMask, rivals, map }, guests, 
 
 export function prepareTeams(battle, match, catalog) {
   const { playing, entries } = validateTeams(match, battle.guests, catalog)
-  const arena = configureArena(battle.mem, battle.scripts,
-    match.rivals ? { ...match, pools: rivalPools() } : match)
+  const arena = match.coop ?
+    configureCoop(battle.mem, battle.scripts, match, match.parties.filter(p => p.length).length) :
+    configureArena(battle.mem, battle.scripts, match.rivals ? { ...match, pools: rivalPools() } : match)
   const addresses = setRoster(battle.mem, entries, toy => isLegal(catalog, toy),
     match.rivals ? catalog.fighters : [])
   const { lives, cpuMask } = match

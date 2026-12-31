@@ -1,4 +1,5 @@
 import { ARENAS } from '../arena/index.mjs'
+import { BOSSES, firstWave } from '../arena/coop.mjs'
 import { allowedMove, loadoutIssue, moveIssue } from '../battle/loadout.mjs'
 
 export const ranks = ['C', 'B', 'A', 'S'].map(rank => ARENAS.find(a => a.rank === rank))
@@ -35,6 +36,8 @@ export class Lobby {
     this.now = now
     this.rng = rng
     this.survival = false
+    this.coop = false
+    this.boss = BOSSES[0]
     this.rivals = 8
     this.map = 2
     this.lives = 3
@@ -50,7 +53,7 @@ export class Lobby {
   get humans() { return this.seats.filter(s => s.i === 0 || (this.guests & (1 << s.i))) }
   get cpuMask() { return this.survival ? 0 : computerSeats(this.guests, this.cpus) }
   get rank() { return ranks.find(r => r.map === this.map) }
-  get mode() { return this.survival ? 'Survival Battle' : 'Battle Royale' }
+  get mode() { return this.coop ? 'Co-op Survival' : this.survival ? 'Survival Battle' : 'Battle Royale' }
   get pending() { return this.humans.find(s => s.i && !s.ready) }
   setGuests(mask) {
     mask &= 14
@@ -84,7 +87,8 @@ export class Lobby {
     if (key === 'lives') this.lives = advance([1, 2, 3], this.lives, dir)
     if (key === 'map') this.map = advance(ranks.map(r => r.map), this.map, dir)
     if (key === 'opponents') {
-      if (this.survival) this.rivals = advance([8, 12, 19], this.rivals, dir)
+      if (this.coop) this.boss = advance(BOSSES, this.boss, dir)
+      else if (this.survival) this.rivals = advance([8, 12, 19], this.rivals, dir)
       else {
         this.cpus = wrap(this.cpus + dir, 5 - this.humans.length)
         this.autoCPU = false
@@ -122,6 +126,9 @@ export class Lobby {
       for (const t of parties[i]) used.add(t.species)
     })
     this.match = { parties, lives: this.lives, cpuMask, map: this.map, rivals: this.survival ? this.rivals : 0 }
+    if (this.coop) Object.assign(this.match, {
+      coop: true, boss: this.boss.species, rivals: firstWave(this.humans.length),
+    })
     this.loading = true
     this.launchedAt = this.now()
     for (const seat of this.humans) seat.held = 0
@@ -160,7 +167,7 @@ export class PlayerMenu {
   get page() { return Math.floor(this.index / this.pageSize) }
   get pages() { return Math.max(1, Math.ceil(this.list.length / this.pageSize)) }
   get actions() {
-    if (this.screen === 'title') return ['versus', 'survival', 'invite']
+    if (this.screen === 'title') return ['versus', 'coop', 'survival', 'invite']
     if (this.screen === 'rules') return ['lives', 'opponents', 'map', 'choose', 'invite', 'back']
     return ['toy', 'first', 'second', 'defaults', 'roll', 'start', ...(this.i ? [] : ['back'])]
   }
@@ -264,7 +271,7 @@ export class PlayerMenu {
     } else if (this.screen === 'team') {
       if (this.i) { this.ready = false; this.focus = 'toy' }
       else this.show('rules', 'choose')
-    } else this.show('title', this.room.survival ? 'survival' : 'versus')
+    } else this.show('title', this.room.coop ? 'coop' : this.room.survival ? 'survival' : 'versus')
   }
   point(key, slot, index) {
     if (key === this.focus && (slot == null || this.slot === slot) && (index == null || this.index === index)) return
@@ -283,9 +290,10 @@ export class PlayerMenu {
     this.cue('accept')
     if (key === 'invite' && !this.i) return r.onInvite()
     if (this.screen === 'title') {
-      const survival = key === 'survival'
-      if (survival !== r.survival) {
+      const coop = key === 'coop', survival = coop || key === 'survival'
+      if (survival !== r.survival || coop !== r.coop) {
         r.survival = survival
+        r.coop = coop
         r.rulesChanged()
       }
       this.show('rules')

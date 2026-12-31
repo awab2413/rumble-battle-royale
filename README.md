@@ -1,6 +1,6 @@
 # Rumble Battle Royale
 
-Play the original US WiiWare version of Pokémon Rumble with custom free-for-all rules. One host runs the game. Up to three friends can join in a browser.
+Play the original US WiiWare version of Pokémon Rumble with friends online. Fight each other or take on a boss together. One host runs the game. Up to three friends can join in a browser.
 
 ## Play in Chrome
 
@@ -10,12 +10,18 @@ The launcher reuses your running host. On Apple silicon it prefers a verified lo
 
 **Joining?** Open the full private invite link or save the host's HTML invitation and open it in Chrome. Click **Join game**. Guests need only a browser. If the URL begins with `127.0.0.1`, ask the host for a **Play online** invite instead.
 
-1. Choose **Battle Royale** for up to four player and CPU teams or **Survival Battle** to add 8, 12 or 19 native rivals. Select one to three lives and one of four original arenas.
+| Mode | How to win |
+| --- | --- |
+| **Battle Royale** | Be the last team standing. Fill empty seats with CPU teams if you like. |
+| **Co-op Survival** | Clear three waves together, then beat Mewtwo, Dialga, Palkia or Giratina. Your attacks pass harmlessly through your teammates. |
+| **Survival Battle** | Outlast your friends and defeat the 8, 12 or 19 wild rivals in the ring. |
+
+1. Choose a mode, one to three lives and one of four original arenas. For a first co-op run, try three lives on the water arena. Each player brings their own team, and the number of rivals scales with the party.
 2. Choose **Invite Friends → Play online**. **Save invite file** works with no extra tools. **Create link → Copy link** is also available when the launcher finds cloudflared. Only choosing **Create link** opens a temporary public guest page. Keep invitations private and close the room after playing.
 3. Build a team from the original roster, pick up to two moves per Pokémon, or use the suggested defaults. Everyone gets 700 Power for drafted toys. Guests press **Ready!** and P1 starts the match.
 4. Move with WASD or arrows. Use J and K to attack, Space to guard and Shift to sprint. Press F for fullscreen. Use the speaker button for sound and **?** for help. The next toy takes over after a knockout.
 
-**Protect** in Battle Royale and Survival covers you for 0.4 seconds. Tap Space just before impact to earn a gold flash. Press J or K to counter immediately, or start a sprint to escape. A blue spark means you blocked the hit and have to wait for the shield to drop. If your opponent guards too early and blocks nothing, you have 0.2 seconds to punish the miss.
+**Protect** covers you for 0.4 seconds. Tap Space just before impact to earn a gold flash. Press J or K to counter immediately, or start a sprint to escape. A blue spark means you blocked the hit and have to wait for the shield to drop. If your opponent guards too early and blocks nothing, you have 0.2 seconds to punish the miss.
 
 Read the [browser guide](browser/README.md) for full controls, rules, privacy, performance and tests. Leave games, saves, art and runtime binaries out of the source tree.
 

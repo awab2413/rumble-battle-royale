@@ -114,7 +114,7 @@ test("shipped launcher and standalone guest play a private two-player battle and
       await host.locator("#file").setInputFiles(RUMBLE_WAD);
       await button("Battle Royale").waitFor({ timeout: 165000 });
       if (hd) await host.locator("#sound").click();
-      step = "switching between the two rule sets";
+      step = "switching between the two free-for-all rule sets";
       await button("Survival Battle").click();
       await button("CPU Rivals").waitFor();
       await button("Back").click();
@@ -233,6 +233,42 @@ test("shipped launcher and standalone guest play a private two-player battle and
       step = "checking signaling isolation and browser errors";
       if (!room.isolated()) throw Error();
       t.diagnostic("P2 used Protect. Reset restored both menus and guest control on the same connection.");
+
+      step = "switching the same party from PvP to co-op";
+      await search.fill("Bulbasaur");
+      await search.press("Enter");
+      await search.waitFor({ state: "hidden" });
+      await button("Back").click();
+      await button("CPU Players").waitFor();
+      await button("Back").click();
+      await button("Co-op Survival").click();
+      await button("Increase Boss").click();
+      await button("Choose Pokémon").click();
+      await button("Waiting for P2").waitFor();
+      await tap(guest, 461, 439);
+      await button("Start Battle!").click();
+      await Promise.all([inRing(host, "Pikachu"), inRing(guest, "Bulbasaur")]);
+      const wave = page => page.waitForFunction(() => {
+        const objective = document.querySelector("#objective");
+        return !objective.hidden && objective.textContent.includes("Wave 1 / 3");
+      });
+      await Promise.all([wave(host), wave(guest)]);
+      step = "rejoining the active co-op fight in the same seat";
+      const before = await video.evaluateHandle(v => v.srcObject);
+      await guest.evaluate(() => guestConnection.close());
+      await guest.waitForFunction(previous => {
+        const v = document.querySelector("#watch");
+        return v.srcObject && v.srcObject !== previous && !v.hidden && v.readyState >= 2;
+      }, before);
+      await before.dispose();
+      await wave(guest);
+      if (await guest.locator("#seat").textContent() !== "P2") throw Error();
+      step = "returning from the co-op ring";
+      await host.locator("#reset").click();
+      await button("Waiting for P2").waitFor({ timeout: 45000 });
+      await guest.locator("#menuPad").waitFor();
+      if (!room.isolated()) throw Error();
+      t.diagnostic("The same two players entered Co-op Survival. P2 rejoined mid-wave and both returned to teams.");
     } catch (error) {
       // Raw Playwright logs can contain the private invite, URLs and local paths.
       const reason = error.name === "TimeoutError" ? "Timed out" : "Live check failed";

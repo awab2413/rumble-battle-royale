@@ -1,3 +1,5 @@
+import { INT, GET, SET, NATIVE, CALL, JUMP, FALSE, TRUE, ADD, SUB, GT, DROP, RETURN, word, floatWord } from './pkc.mjs'
+
 // WPSE01 v1. The arena asset number is NOT the last byte of a map ID.
 // StageDescData selects a different stage/battle/NN.arc for each normal rank.
 export const ARENAS = Object.freeze([
@@ -32,7 +34,7 @@ export function destination(map) {
 
 // Mirror the fighter prefix of BWorld::CountObjects(256). The stage's
 // finish check counts even a KO animation until its actor is released.
-function* rivalActors(mem) {
+export function* rivalActors(mem) {
   if (!mem.arena()) return
   const world = mem.word(mem.map() + 0x40)
   const entries = mem.word(world + 0x58)
@@ -70,22 +72,10 @@ export function readRivals(mem) {
 
 // PKC code-word addresses. The selector and PvP patches are already installed.
 // These changes must run on the selector, before the game loads the next map.
-const INT = n => 0x40000000 | n
-const GET = n => 0x19000000 | n
-const SET = n => 0x0a000000 | n
-const NATIVE = n => 0x1b000000 | n
-const CALL = pc => 0x1a000000 | pc
-const JUMP = pc => 0x1c000000 | pc
-const FALSE = pc => 0x1d000000 | pc
-const TRUE = pc => 0x24000000 | pc
-const ADD = 0x05000000, SUB = 0x06000000, GT = 0x0d000000
-const DROP = 0x1f000000, RETURN = 0x1e000000
 const IS_PLAYER = NATIVE(0x221), COUNT = NATIVE(0x1aa)
 const STOP_TIMER = NATIVE(0x7a), DISPLAY = NATIVE(0xb4)
 const ENEMIES = INT(256), ALIVE = GET(0x10002)
 const FINISH = FALSE(0x1281), RESERVE = FALSE(0x1242)
-const word = (base, pc) => base + 32 + 4 * pc
-const floatWord = value => new Uint32Array(new Float32Array([value]).buffer)[0]
 
 // CEnemyPii's own HP calculation runs at spawn (0x2642 → 0xd7f → 0xc8b
 // → 0xc10). In the campaign, opponents take double HP and a co-op bonus.

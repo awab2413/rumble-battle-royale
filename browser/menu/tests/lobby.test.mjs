@@ -326,3 +326,54 @@ test('a new game is blocked until the native checkpoint exists', () => {
   room.start()
   assert.equal(events.length, 1)
 })
+
+test('co-op is a separate title choice with ranked stages, selectable bosses and human teams only', () => {
+  const { room, host, guest, tap, collection } = fixture()
+  room.setGuests(2)
+  guest.ready = true
+  tap(host, 1); tap(host, 256)
+  assert.equal(room.mode, 'Co-op Survival')
+  assert.equal(guest.ready, false)
+  assert.equal(room.cpuMask, 0)
+  tap(host, 1)
+  for (const name of ['Dialga', 'Palkia', 'Giratina', 'Mewtwo']) {
+    guest.ready = true
+    tap(host, 4)
+    assert.equal(room.boss.name, name)
+    assert.equal(guest.ready, false)
+  }
+  tap(host, 8); tap(host, 1); tap(host, 4)
+  assert.equal(room.rank.rank, 'B')
+  tap(host, 16)
+  guest.ready = true
+  room.start()
+  const m = room.match
+  const valid = changes => validateTeams({ ...m, ...changes }, 2, collection)
+  assert.equal(m.coop, true)
+  assert.equal(m.boss, 487)
+  assert.equal(m.rivals, 6)
+  assert.equal(valid({}).playing, 3)
+  for (const bad of [{ boss: 25 }, { boss: undefined }, { coop: 1 }, { coop: false },
+    { rivals: 8 }, { cpuMask: 8 }]) assert.throws(() => valid(bad), /rules/)
+  room.returnToTeams('', true)
+  tap(host, 512); tap(host, 512)
+  assert.equal(host.focus, 'coop')
+  tap(host, 2); tap(host, 256)
+  guest.ready = true
+  room.start()
+  assert.equal(room.mode, 'Battle Royale')
+  assert.equal(room.match.rivals, 0)
+  assert.equal(room.match.boss, undefined)
+})
+
+test('solo co-op and nonadjacent guests scale from actual human seats', () => {
+  for (const [mask, count] of [[0, 4], [8, 6], [10, 8], [14, 10]]) {
+    const { room, host, tap, collection } = fixture()
+    room.setGuests(mask)
+    tap(host, 1); tap(host, 256)
+    for (const seat of room.humans) seat.ready = true
+    room.start()
+    assert.equal(room.match.rivals, count)
+    assert.equal(validateTeams(room.match, mask, collection).playing, mask | 1)
+  }
+})

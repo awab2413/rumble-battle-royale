@@ -203,7 +203,7 @@ export async function start(input, classic = false, hd = false) {
               directions.forEach((mask, seat) => { if (mask) pad(seat, mask) })
             },
           })
-          gauges = battleGauges($('gaugeArt'), menus.graphics)
+          gauges = battleGauges($('gaugeArt'), menus.graphics, $('waveArt'))
           art = null
         } catch (error) { return fail(error.message) }
       }

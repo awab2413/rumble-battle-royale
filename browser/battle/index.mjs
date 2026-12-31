@@ -7,6 +7,7 @@ import { guardMeter } from './protect.mjs'
 import { Party } from './party.mjs'
 import { Bots } from './bots.mjs'
 import { confirmTeams } from './teams.mjs'
+import { CoopClock } from '../arena/coop.mjs'
 import { ArenaClock, readRivals, RECOIL_FRAMES, setLastReserveGate } from '../arena/index.mjs'
 
 export { inspectSelector } from './selector.mjs'
@@ -411,7 +412,8 @@ export class Battle {
       setLastReserveGate(this.mem, this.scripts, this.draft.map, this.party.bench.some(Boolean))
     }
     if (this.draft) {
-      this.clock ??= new ArenaClock(this.mem, this.scripts, this.draft.map)
+      this.clock ??= this.draft.coop ? new CoopClock(this.mem, this.draft) :
+        new ArenaClock(this.mem, this.scripts, this.draft.map)
       this.clock.step(this.party)
       // Wait for the native finish script to pause the map AND stop its
       // countdown. A pause menu, hit stop, or reserve switch isn't a win.
@@ -421,7 +423,9 @@ export class Battle {
         for (let i = 0; i < 4; i++) {
           if ((this.joined & (1 << i)) && (this.bots.alive(i) || this.party.bench[i])) live.push(i + 1)
         }
-        if (this.clock.stoppedAtZero || live.length <= 1) {
+        if (this.draft.coop) {
+          if (this.clock.stopped) this.result = this.clock.result(live.length)
+        } else if (this.clock.stoppedAtZero || live.length <= 1) {
           const rivals = this.draft.rivals ? this.clock.rivalsAtZero ?? readRivals(this.mem).length : 0
           const winner = this.clock.stoppedAtZero ? this.clock.winner : live[0] || 0
           this.result = { winner, rivals, timed: this.clock.expired }
@@ -560,6 +564,7 @@ export class Battle {
       custom: !!this.draft, rivals: this.draft?.rivals || 0, arena: this.draft?.map || 2,
       result: this.resultFrames >= 45 ? this.result : null,
       clock: this.clock?.status() ?? null,
+      coop: this.draft?.coop ? this.clock?.progress() : undefined,
       alert: this.alertTicks ? this.alert : '', started, active: this.mem.playing(),
       mapID: this.mem.mapID(), players
     }

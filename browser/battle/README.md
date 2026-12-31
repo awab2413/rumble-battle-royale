@@ -1,6 +1,6 @@
 # Browser battle rules
 
-The host worker ports the desktop accelerator to a live WPSE01_01 session. The full menu adds balanced teams, original arena selection, Survival, timed results and personal draft screens. This folder requires the original game running in the browser. It contains no game, save, or emulator.
+The host worker ports the desktop accelerator to a live WPSE01_01 session. The full menu adds balanced teams, original arena selection, co-op and competitive Survival, timed results and personal draft screens. Both the local Mac core and Chrome use these rules. It contains no game, save, or emulator.
 
 ## Full menu
 
@@ -8,9 +8,9 @@ The [room](../menu/lobby.mjs) accepts only input events from guests. The worker 
 
 ### Move choices
 
-Battle Royale and Survival use the same [draft rules](loadout.mjs). The US game supplies 271 playable forms across 257 species. The menu offers 363 moves and 11,376 valid fighter and move pairings. Each toy needs one attack that can finish a fight. A second, distinct move is optional. False Swipe requires a separate finisher.
+All three modes use the same [draft rules](loadout.mjs). The US game supplies 271 playable forms across 257 species. The menu offers 363 moves and 11,376 valid fighter and move pairings. Each toy needs one attack that can finish a fight. A second, distinct move is optional. False Swipe requires a separate finisher.
 
-The picker and worker exclude six direct or linked knockout moves. Explosion and Selfdestruct can win a one-life round before the user faints, so both are excluded. Protect and Detect would duplicate the dedicated guard. Aromatherapy, Heal Bell, Acupressure and Helping Hand require an ally, and both modes treat every other fighter as an opponent. Buffs that also affect their user, including Light Screen and Reflect, remain available.
+The picker and worker exclude six direct or linked knockout moves. Explosion and Selfdestruct can win a one-life round before the user faints, so both are excluded. Protect and Detect would duplicate the dedicated guard. The shared draft omits the ally-only moves Aromatherapy, Heal Bell, Acupressure and Helping Hand so teams can switch modes without invalidating a loadout. Buffs that also affect their user, including Light Screen and Reflect, remain available.
 
 The move panel uses the game's English effect text. Where the game has no text, the menu gives a short positioning tip based on the attack pattern. The speed label groups the move's base animation timings from the Wii data. Up to 35 updates is Fast, 36–70 is Normal and above 70 is Slow. Hit effects and movement can change the actual time between attacks.
 

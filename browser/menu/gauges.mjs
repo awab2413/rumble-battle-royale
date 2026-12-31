@@ -7,7 +7,25 @@ const align = 'left'
 
 // Only the original seat plates and the two move names need a backdrop.
 // Keep the rest transparent on widescreen displays.
-export function battleGauges(target, graphics) {
+export function battleGauges(target, graphics, waveCanvas) {
+  const wave = new Painter(waveCanvas, graphics, { alpha: true, height: 36 })
+  function objective({ wave: number, boss, hp, maxHp, between, final }) {
+    wave.c.clearRect(0, 0, 640, 36)
+    if (final && hp) {
+      wave.rect(205, 4, 230, 28, '#030609c4')
+      wave.frame('title', 202, 1, 236, 34)
+      wave.text(boss, 247, 18, 19, { max: 68, color: gold, font: 'title' })
+      wave.rect(288, 11, 137, 14, '#010405')
+      wave.tile('gauge_red', 290, 13, 133, 10)
+      wave.tile('gauge_green', 290, 13, 133 * hp / maxHp, 10)
+    } else {
+      const label = final ? 'Finish the rivals!' : between ? 'Wave ' + number + ' clear!' : 'Wave ' + number + ' / 3'
+      const width = final ? 156 : 120
+      wave.rect(323 - width / 2, 4, width - 6, 28, '#030609c4')
+      wave.frame('title', 320 - width / 2, 1, width, 34)
+      wave.text(label, 320, 18, 19, { font: 'title', max: width - 19, color: between || final ? gold : white })
+    }
+  }
   const p = new Painter(target, graphics, { alpha: true, height: 44 })
   const blue = p.c.createLinearGradient(0, 18, 0, 25)
   blue.addColorStop(0, '#056bf5')
@@ -49,6 +67,7 @@ export function battleGauges(target, graphics) {
   }
 
   return state => {
+    if (state.coop && state.active) objective(state.coop)
     p.c.clearRect(0, 0, 640, 44)
     const ids = [0, 1, 2, 3].filter(i => state.joined & (1 << i))
     const first = 320 - ids.length * 80

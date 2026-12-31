@@ -129,7 +129,7 @@ async function boot() {
   let scripts
   for (let i = 0; i < 600 && !scripts; i++) {
     core.step(false, false)
-    scripts = patchScripts(mem2, content, { ...rules.scripts, CEnemyPii: [] })
+    scripts = patchScripts(mem2, content, { ...rules.scripts, CEnemyPii: [], CEvent_guest_appear: [] })
     if (!(i % 8)) await yieldThread()
   }
   if (!scripts) throw Error('The battle scripts did not load.')

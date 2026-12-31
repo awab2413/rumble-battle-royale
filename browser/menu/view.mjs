@@ -138,12 +138,14 @@ export class MenuView {
   }
   title() {
     const { p, seat: s, room: r } = this
-    p.logo(320, 152 + Math.sin(this.now / 850) * 1.5, 256, 208)
-    this.button('versus', 'Battle Royale', 320, 286)
+    p.logo(320, 119 + Math.sin(this.now / 850) * 1.5, 232, 189)
+    this.button('versus', 'Battle Royale', 320, 246)
+    this.button('coop', 'Co-op Survival', 320, 286)
     this.button('survival', 'Survival Battle', 320, 326)
     this.button('invite', r.guests ? 'Invite Friends  (' + r.humans.length + '/4)' : 'Invite Friends', 320, 366)
     const hint = {
       versus: 'Face off with friends or CPU opponents.',
+      coop: 'Team up through three waves and a boss battle!',
       survival: 'Fight up to 19 CPU rivals in one big battle!',
       invite: 'Invite up to three friends to play online.',
     }[s.focus]
@@ -165,6 +167,7 @@ export class MenuView {
     p.panel(r.mode, 24, 592)
     const settings = [
       ['lives', 'Team Size', r.lives + ' Pokémon'],
+      r.coop ? ['opponents', 'Boss', r.boss.name] :
       ['opponents', r.survival ? 'CPU Rivals' : 'CPU Players', r.survival ? String(r.rivals) : r.cpus ? String(r.cpus) : 'None'],
       ['map', 'Arena', r.rank.name],
     ]
@@ -192,7 +195,9 @@ export class MenuView {
         this.hit(key, text, 90, y - 21, 119, 42)
       }
     })
-    const hint = s.focus === 'opponents' ? (r.survival ? 'Defeat all the other Pokémon to win!' :
+    const hint = r.coop ? (s.focus === 'map' && [4, 6].includes(r.map) ?
+      'Watch out! The boss has help in this arena.' : 'Beat three waves, then face ' + r.boss.name + ' together!') :
+      s.focus === 'opponents' ? (r.survival ? 'Defeat all the other Pokémon to win!' :
       'Up to four players can battle at once.') : s.focus === 'map' ?
       (r.survival ? 'Higher ranks have tougher CPU rivals.' : 'Choose the arena where you want to battle.') :
       r.lives === 1 ? 'One Pokémon. One life.' : 'One life per Pokémon. Pick in battle order.'
@@ -273,7 +278,7 @@ export class MenuView {
   }
   team() {
     const { room: r, seat: s, p } = this
-    const mode = r.humans.length > 3 && r.survival ? 'Survival' : r.mode
+    const mode = r.coop ? 'Co-op  ' + r.boss.name : r.humans.length > 3 && r.survival ? 'Survival' : r.mode
     this.bar('My Team', mode + '   ' + r.lives + (r.lives === 1 ? ' Life' : ' Lives'))
     if (this.tall) return this.tallTeam()
     for (let slot = 0; slot < r.lives; slot++) {
@@ -418,7 +423,7 @@ export class MenuView {
     p.text(r.rank.name, 168, 270, 18, { ...yellow, font: 'title' })
     const rivals = r.match.rivals
     const lives = r.match.lives
-    p.text(rivals ? rivals + ' CPU Rivals' : lives + (lives === 1 ? ' Life' : ' Lives'),
+    p.text(r.coop ? 'Boss   ' + r.boss.name : rivals ? rivals + ' CPU Rivals' : lives + (lives === 1 ? ' Life' : ' Lives'),
       168, 294, 16, { font: 'copy', max: 161 })
     const active = r.match.parties.map((party, i) => ({ party, i })).filter(a => a.party.length)
     active.forEach(({ party, i }, n) => {
@@ -437,7 +442,11 @@ export class MenuView {
       })
     })
     p.text('Get ready' + '.'.repeat(1 + Math.floor(elapsed / 350) % 3), 320, 370, 25, center)
-    const tips = [
+    const tips = r.coop ? [
+      "Fight together! Your moves won't hurt your friends.",
+      'Beat each wave before time runs out!',
+      'Save some strength for ' + r.boss.name + '!',
+    ] : [
       'Use Protect just before a hit. Gold means counter!',
       'Let go of Sprint before the gauge runs out.',
       rivals ? 'Beat the other players and all the CPU rivals!' :
@@ -455,7 +464,14 @@ export class MenuView {
     // The upper left of this window already contains the Wii script's
     // P1 WON / KO message. Keep the dialog, down arrow and stage intact.
     p.c.drawImage(frame, 0, 0, 640, 480)
-    if (winning) {
+    if (r.match.coop) {
+      const boss = r.fighters.find(f => f.species === r.match.boss && !f.form)
+      const msg = result.cleared ? r.boss.name + ' beaten!' :
+        result.wave === 4 ? 'Boss Battle' : 'Wave ' + result.wave + ' of 3'
+      if (boss) this.turn(boss, 422, 146, 126)
+      p.text(msg, 145, 134, 27, { ...select, ...yellow, max: 195 })
+      p.text(result.defeated + ' / ' + result.total + ' defeated', 145, 174, 21, left)
+    } else if (winning) {
       const player = players[winning.i]
       // Recoil can take out both active toys while the winning side still
       // has a reserve. Show the first surviving toy, in party order.

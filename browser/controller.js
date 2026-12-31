@@ -97,7 +97,7 @@ async function connectRumble() {
   const views = memoryViews(heap, base)
   let scripts
   while (!scripts && performance.now() < deadline + 45000) {
-    scripts = patchScripts(views.mem2, content, { ...scriptWrites, CEnemyPii: [] })
+    scripts = patchScripts(views.mem2, content, { ...scriptWrites, CEnemyPii: [], CEvent_guest_appear: [] })
     if (!scripts) await waitRumble(25)
   }
   if (!scripts) throw Error('The original battle scripts could not be verified in Wii memory.')

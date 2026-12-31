@@ -32,6 +32,10 @@
       <div id="stage">
         <canvas id="screen" width="1280" height="960" aria-label="Pokémon Rumble game screen"></canvas>
         <video hidden muted autoplay playsinline id="watch" aria-label="Host game video"></video>
+        <div id="objective" hidden>
+          <canvas id="waveArt" width="1920" height="108" hidden aria-hidden="true"></canvas>
+          <div id="waveCopy"><strong id="waveText"></strong><span id="bossTrack" hidden><i></i></span></div>
+        </div>
         <canvas id="menuCanvas" hidden width="1920" height="1080" aria-label="Battle menu"></canvas>
         <div id="menuPad" hidden role="group" aria-label="Menu controls"></div>
         <input id="findToy" hidden type="search" maxlength="24" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Search by name or No." aria-label="Search Pokémon">

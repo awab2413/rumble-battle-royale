@@ -2,7 +2,15 @@
 
 These are in-memory changes to the player's US WPSE01 v1 scripts. The game still loads its own geometry, collision, camera, fighter models, attacks and enemy AI.
 
-## Match rules
+## Co-op Survival
+
+The [co-op stage patch](coop.mjs) runs at the fresh selector. The wave controller reuses the standard stage’s enemy lists, timing, knockout check and private finish. Each wave draws from two different stages in the chosen rank. Waves 1–3 use 2 + 2 × players, 4 + 2 × players and 6 + 2 × players rivals. The next spawn waits for the last KO actor to leave, then gives the team 96 updates before refilling the timer to 60 seconds. There is no overtime. Only the enemies count toward the original remaining-opponents display.
+
+The finale calls the game’s special guest spawner and shortens the pauses in its title shot. The champion uses the game’s HP calculation with multipliers of 8, 14, 19 or 24 for one to four players. Higher ranks further raise native HP. Ranks A and S add two and three ordinary guards respectively. The team must defeat all of them. These values are initial tuning for playtesting.
+
+The mod restores the original ally targeting and hurt filters without removing the private reserve hook. A simultaneous team knockout waits for pending reserves. The script displays a common victory or KO. The encounter ends only after the native timer stops. Its own cinematic pause cannot end a round. The HUD sends wave progress, boss name and HP, keeping actor addresses on the host.
+
+## Free-for-all rules
 
 Each custom round starts at 60 seconds. If nobody has won, the native timer adds 50 seconds once. The final check runs after ordinary knockouts and reserve checks. A surviving native rival at the deadline means no player wins. Otherwise the player with the most toys left wins. Equal counts go to the higher fraction of current HP, with a pending reserve counted once at full HP. An exact tie uses the existing private KO result. The Wii script returns to the Terminal without the campaign reward sequence.
 
@@ -22,7 +30,7 @@ All four arenas use the same [custom move choices](../battle/README.md#move-choi
 
 ## Integration
 
-Register `CEnemyPii: []` alongside the existing base patches so the worker knows the enemy script address. At the restored selector call `configureArena(mem, scripts, { map, rivals })`. The returned full destination ID is suitable for direct entry. Calling the same function without rules restores the baseline scripts. Keep the classic flow separate.
+Register `CEnemyPii: []` and `CEvent_guest_appear: []` alongside the existing base patches so the worker knows the enemy script address. At the restored selector call `configureArena(mem, scripts, { map, rivals })`. The returned full destination ID is suitable for direct entry. Calling the same function without rules restores the baseline scripts. Keep the classic flow separate.
 
 | Arena asset | Normal rank | Map ID | Survival rival levels | Rival HP |
 | --- | --- | --- | --- | --- |
@@ -33,8 +41,8 @@ Register `CEnemyPii: []` alongside the existing base patches so the worker knows
 
 All four have the same low 16 bits. Use the full map ID to distinguish them.
 
-Create one `ArenaClock(mem, scripts, map)` per custom match. After each `party.step(active)`, call `setLastReserveGate(mem, scripts, map, party.bench.some(Boolean))` for rival matches, then `clock.step(party)`. Publish `clock.status()` to the HUD. It returns null until the timer starts and then exposes seconds, overtime, expired and winner. Winner 0 means no winning seat at time expiry. Keep the personal-data pointers from `readRivals(mem)` inside the local worker.
+For co-op, call `configureCoop` at a restored selector with validated settings. It invokes `configureArena` and adds the team-specific hooks. Create one `CoopClock` for that run. Always reload the saved selector checkpoint before another draft. For a free-for-all, create one `ArenaClock(mem, scripts, map)` per match. After each `party.step(active)`, call `setLastReserveGate(mem, scripts, map, party.bench.some(Boolean))` for rival matches, then `clock.step(party)`. Publish `clock.status()` to the HUD. It returns null until the timer starts and then exposes seconds, overtime, expired and winner. Winner 0 means no winning seat at time expiry. Keep the personal-data pointers from `readRivals(mem)` inside the local worker.
 
 ## Verification
 
-Run `node --test browser/arena/tests/*.test.mjs` from the repository root. To include the in-memory archive check, set `RUMBLE_WPSE_APP` to the player's extracted `00000005.app`. The test verifies four maps, 24 round configurations and all 36 source pairs on each map with byte-exact rollback. The script tests simulate the changed branches with stubbed engine calls. Live checks should also cover a solo bench swap, a last-second KO, an overtime tie, surviving enemies, and a rematch on a different rank.
+Run `node --test browser/arena/tests/*.test.mjs` from the repository root. To include the in-memory archive check, set `RUMBLE_WPSE_APP` to the player's extracted `00000005.app`. The test verifies four maps, 24 round configurations and all 36 source pairs on each map with byte-exact rollback. The co-op tests also check every arena and boss combination against a fresh selector, compare the ally hooks with the original game, and reject incompatible scripts before writing. The script tests simulate the changed branches with stubbed engine calls. Live checks should also cover a solo bench swap, a last-second KO, an overtime tie, surviving enemies, and a rematch on a different rank.
