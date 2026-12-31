@@ -71,7 +71,7 @@ async function start({ canvas, file, mode }) {
     throw Error('Use Play Rumble.command on this Mac.')
   }
   if (!self.VideoDecoder || !(await VideoDecoder.isConfigSupported(codec)).supported) {
-    throw Error('Use desktop Chrome with video acceleration for Mac acceleration.')
+    throw Error('Turn on graphics acceleration in desktop Chrome and reopen the game.')
   }
   const ctx = canvas.getContext('2d', { alpha: false, desynchronized: true })
   decoder = new VideoDecoder({

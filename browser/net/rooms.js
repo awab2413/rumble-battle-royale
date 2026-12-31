@@ -67,9 +67,25 @@ function paintMenu(track) {
   }
 }
 
+// The Mac host already renders and encodes the arena. Prefer its native
+// H.264 video path for the additional WebRTC encode. Keep the complete
+// list so a guest that needs another codec can still negotiate video.
+function preferMacVideo(pc, sender) {
+  try {
+    const video = pc.getTransceivers().find(t => t.sender === sender);
+    const codecs = RTCRtpSender.getCapabilities("video")?.codecs;
+    const h264 = codec => codec.mimeType.toLowerCase() === "video/h264";
+    if (!video?.setCodecPreferences || !codecs?.some(h264)) return;
+    video.setCodecPreferences([...codecs.filter(h264), ...codecs.filter(c => !h264(c))]);
+  } catch {
+    // A browser may expose capabilities but reject custom preferences.
+    // Proceed with its default offer, leaving the controller link intact.
+  }
+}
+
 // One offer per seat. The host sends game media, never microphone/camera requests.
 // Keep button transitions ordered and separate from large HUD updates.
-function media(link, { stream, menuTracks, onStream, onControl, onFailure }) {
+function media(link, { stream, menuTracks, preferH264, onStream, onControl, onFailure }) {
   let pc, channel, videoSender, audioSender, failed = false, chain = Promise.resolve();
   let burst = [];
   function primeVideo() {
@@ -130,6 +146,7 @@ function media(link, { stream, menuTracks, onStream, onControl, onFailure }) {
         if (track.kind === "video") videoSender = sender;
         if (track.kind === "audio") audioSender = sender;
       }
+      if (preferH264 && videoSender) preferMacVideo(pc, videoSender);
       // A guest can start in a silent menu and later hear the game without a
       // second offer. Keep the same remote stream and the same input channel.
       if (menuTracks && !audioSender) {
@@ -192,7 +209,7 @@ function jpegRelay(canvas, send, active) {
 
 export async function createRoom({
   canvas, stream, audioTrack, blockedMask = 0, transport = "auto", baseURL = location.href,
-  iceServers, peerOptions, sourceForSeat, onMenu, onPad, onSeats, onStatus, onClose,
+  iceServers, peerOptions, preferH264 = false, sourceForSeat, onMenu, onPad, onSeats, onStatus, onClose,
 }) {
   const url = new URL(baseURL, location.href);
   if (transport === "auto") transport = await chooseTransport(url);
@@ -269,7 +286,7 @@ export async function createRoom({
         const noMedia = () => { stopCapture(); link.send({ t: "noMedia" }); };
         if (next.stream) {
           rtc = media(link, {
-            stream: next.stream, menuTracks: sourceForSeat && captures, onControl: control, onFailure: noMedia,
+            stream: next.stream, menuTracks: sourceForSeat && captures, preferH264, onControl: control, onFailure: noMedia,
           });
         } else noMedia();
       } else if (rtc) {

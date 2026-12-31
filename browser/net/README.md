@@ -44,7 +44,8 @@ For either mode, share the full invite privately. The room identifier and key ar
 
 Import `createRoom`, `readInvite`, and `joinRoom` from `./net/rooms.js`. Room creation and joining are explicit user actions.
 
-- `await createRoom({canvas, audioTrack, blockedMask, sourceForSeat, onMenu, onPad, onSeats, onClose})` returns `{url, transport, broadcast, setBlocked, refreshSources, close}`. Use a composited game canvas. An optional caller-owned `stream` overrides canvas capture for WebRTC. Caller-owned tracks stay live on close.
+- `await createRoom({canvas, audioTrack, blockedMask, sourceForSeat, preferH264, onMenu, onPad, onSeats, onClose})` returns `{url, transport, broadcast, setBlocked, refreshSources, close}`. Use a composited game canvas. An optional caller-owned `stream` overrides canvas capture for WebRTC. Caller-owned tracks stay live on close.
+- The Mac host sets `preferH264` to offer H.264 first for guest video. Other codecs stay available. If the browser cannot set codec preferences, it uses its usual order.
 - `transport: "auto"` chooses the same-origin socket server when its capability header is present. A different-origin `baseURL` or a static site selects `"peer"`. Explicit values are `"peer"` and `"socket"`.
 - `onPad(seat, mask)` receives a held bitmask from 0 through 8191. Guest seats 1, 2, 3 map to P2, P3, P4. `onSeats(mask, players)` reports occupied bits 2, 4, 8 and an array of `{seat,route}`. `setBlocked(mask)` reserves seats for new arrivals. It leaves present players connected.
 - `broadcast(state)` accepts up to 64 KiB of UTF-8 JSON. Send a small public HUD snapshot on changes. The latest snapshot is sent to late joiners. Keep personal menu state out of this broadcast.

@@ -75,11 +75,11 @@ The toolbar reports game speed and picture rate separately. **100% speed** means
 
 ### Where the game runs
 
-In WebAssembly mode the game file stays in Chrome. The HD launcher accepts the selected file only on a same-origin loopback socket on this Mac and verifies the US release again before writing a temporary copy. It allows one game session at a time. A child process runs with a private home directory and temporary Wii data. Closing that tab or quitting the launcher ends the session and removes the directory. A forced system shutdown or crash could leave temporary files behind. Neither launcher opens a desktop save. No game file or game directory is served to guests. An HD session cannot be started through a public room server, the guest page or a URL flag.
+In WebAssembly mode the game file stays in Chrome. The Mac helper accepts the selected file only on a same-origin loopback socket on this Mac and verifies the US release again before writing a temporary copy. It allows one game session at a time. A child process runs with a private home directory and temporary Wii data. Closing that tab or quitting the launcher ends the session and removes the directory. A forced system shutdown or crash could leave temporary files behind. Neither path opens a desktop save. No game file or game directory is served to guests. An HD session cannot be started through a public room server, the guest page or a URL flag.
 
-If the local game sends nothing for 15 seconds after you select the file, the HD tab closes that session and tries once more with the same file. Any response ends this retry window, including a notice that another HD tab is already playing.
+If the local game sends nothing for 15 seconds after you select the file, the host tab closes that session and tries once more with the same file. Any response ends this retry window, including a notice that another tab is already playing.
 
-The ordinary [single-player game](http://127.0.0.1:5186/?mode=classic) starts at the Wii Remote screen with a fresh temporary session. Press J through the opening. The [quick selector](http://127.0.0.1:5186/?mode=quick) uses 24 temporary toys and the original multiplayer list. These are separate options for comparison. The full custom team menu is at [the main address](http://127.0.0.1:5186/).
+For comparison, append `?mode=classic` to the address the launcher opened to start at the Wii Remote screen with a fresh temporary session. Press J through the opening. `?mode=quick` uses 24 temporary toys and the original multiplayer list. Return to the same address without a query string for the custom team menu.
 
 ## Implementation
 

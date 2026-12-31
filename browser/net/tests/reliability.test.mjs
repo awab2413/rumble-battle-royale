@@ -105,8 +105,42 @@ function clients(t, admission = { t: "welcome", seat: 1, resume: "c".repeat(32) 
     const socket = sockets.at(-1);
     return { ...session, socket, pc: peers.at(-1), routes, video };
   }
-  return { host, guest, advance };
+  return { host, guest, advance, install };
 }
+
+test("the Mac preference offers H.264 first and preserves other video codecs", async t => {
+  const runtime = clients(t);
+  const codecs = ["video/VP8", "video/rtx", "video/H264", "video/VP9", "video/H264"]
+    .map((mimeType, i) => ({ mimeType, id: i }));
+  runtime.install("RTCRtpSender", { getCapabilities: type => type === "video" && { codecs } });
+  const sender = {};
+  const preferences = [];
+  t.mock.method(RTCPeerConnection.prototype, "addTrack", () => sender);
+  RTCPeerConnection.prototype.getTransceivers = () => [{
+    sender, setCodecPreferences(list) { preferences.push(list.map(c => c.id)); },
+  }];
+  const mac = await runtime.host({ preferH264: true });
+  assert.equal(mac.add("mac").seat, 1);
+  assert.deepEqual(preferences, [[2, 4, 0, 1, 3]]);
+  assert.deepEqual(codecs.map(c => c.id), [0, 1, 2, 3, 4]);
+  const web = await runtime.host();
+  assert.equal(web.add("web").seat, 1);
+  assert.equal(preferences.length, 1);
+});
+
+test("unsupported codec preferences leave the offer and guest controls usable", async t => {
+  const runtime = clients(t);
+  runtime.install("RTCRtpSender", { getCapabilities: () => ({ codecs: [{ mimeType: "video/H264" }] }) });
+  const sender = {};
+  t.mock.method(RTCPeerConnection.prototype, "addTrack", () => sender);
+  RTCPeerConnection.prototype.getTransceivers = () => [{
+    sender, setCodecPreferences() { throw new Error("Unsupported"); },
+  }];
+  const mac = await runtime.host({ preferH264: true });
+  const p2 = mac.add("p2");
+  p2.channel.receive({ t: "pad", seq: 1, mask: 128 });
+  assert.deepEqual(mac.pads, [128]);
+});
 
 test("ordered pad preserves a fast tap when direct delivery overtakes signaling", async t => {
   const runtime = clients(t);

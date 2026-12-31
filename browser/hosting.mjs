@@ -30,7 +30,7 @@ function download(data) {
   setTimeout(() => URL.revokeObjectURL(anchor.href), 30000)
 }
 
-export function hosting({ canvas, track, control, pad, menus }) {
+export function hosting({ canvas, track, control, pad, menus, preferH264 }) {
   let room, latest, connected = [], busy = false, portable, epoch = 0
   let sameDevice = false, canShare = false
   const network = $('network')
@@ -100,7 +100,7 @@ export function hosting({ canvas, track, control, pad, menus }) {
       const audioTrack = await track?.(true)
       if (attempt !== epoch) return
       pending = await createRoom({
-        canvas, audioTrack, transport: useFile ? 'peer' : local ? 'socket' : 'auto',
+        canvas, audioTrack, preferH264, transport: useFile ? 'peer' : local ? 'socket' : 'auto',
         iceServers: local && !online ? [] : undefined,
         blockedMask: latest?.blocked ?? latest?.mask ?? 0,
         onPad: pad,

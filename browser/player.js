@@ -207,7 +207,7 @@ export async function start(input, classic = false, hd = false) {
           art = null
         } catch (error) { return fail(error.message) }
       }
-      if (!classic) room = hosting({ canvas, track: audio.track, control, pad, menus })
+      if (!classic) room = hosting({ canvas, track: audio.track, control, pad, menus, preferH264: hd })
     }
     if (data.status) {
       if (!listening) {

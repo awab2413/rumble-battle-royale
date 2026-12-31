@@ -25,7 +25,7 @@ export function acceleratedHost() {
       ws.close()
     }
     ws.on('error', () => ws.terminate())
-    if (busy) return fail('The Mac is already running a game. Close the other HD tab first.')
+    if (busy) return fail('A game is already running on this Mac. Use the original Chrome tab.')
     busy = true
     let child, dir, started = false
     const timer = setTimeout(() => ws.close(), 12000)
@@ -56,7 +56,7 @@ export function acceleratedHost() {
       child.on('message', send)
       child.on('error', () => fail('Could not start the Mac game process.'))
       child.once('close', () => {
-        if (ws.readyState === WebSocket.OPEN) fail('The Mac game process stopped. Reopen the HD launcher.')
+        if (ws.readyState === WebSocket.OPEN) fail('The Mac game process stopped. Reopen Play Rumble.command.')
       })
     }
     let launchJob
